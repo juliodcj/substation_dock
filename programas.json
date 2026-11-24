@@ -113,6 +113,7 @@
       "nome": "Emissor",
       "tec": "Python · LISP",
       "desc": "Plotagem e emissão das folhas em lote pelo AutoCAD.",
+      "repo": "juliodcj/emissor",
       "pastas": ["emissor"],
       "logo": "M4 6V1.5h8V6M4 11.5H2V6h12v5.5h-2M4 9.5h8v5H4z",
       "abrir": "plotar.bat"
@@ -122,6 +123,7 @@
       "nome": "Padronizador",
       "tec": "HTML",
       "desc": "Lista de materiais no padrão da casa.",
+      "repo": "juliodcj/padronizador_lm",
       "pastas": ["padronizador_lm"],
       "logo": "M2 2.5h12v11H2zM2 6h12M6 6v7.5",
       "abrir": "gerador_materiais.html"
@@ -131,6 +133,7 @@
       "nome": "Cabo",
       "tec": "HTML",
       "desc": "Dimensionamento de cabos pela NBR 5410 e pela NBR 14039.",
+      "repo": "juliodcj/substation_cabo",
       "pastas": ["substation_cabo"],
       "logo": "M1.5 5.5c4 0 4 5 8 5h5M1.5 10.5c4 0 4-5 8-5h5",
       "abrir": "dimensionamento_cabos.html"

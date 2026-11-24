@@ -14,7 +14,8 @@ Para usar: abra o `Dock.exe`. Só abre uma janela do Dock por vez: abrir o exe d
 
 ## Como funciona
 
-- Os programas são as pastas vizinhas do Dock dentro de `Scripts`. Cada pessoa da equipe tem a sua cópia da pasta, e o Dock acha o que estiver nela. Dá para adicionar outra pasta à mão e tirar uma da lista (a pasta não é apagada).
+- Os programas são as pastas vizinhas do Dock dentro de `Scripts`. Cada pessoa da equipe tem a sua cópia da pasta, e o Dock acha o que estiver nela. Dá para adicionar outra pasta à mão.
+- **Ocultar** (menu ⋯ do cartão) tira o programa da grade e da telinha, só para quem ocultou; a pasta não é apagada. Os ocultos ficam no menu ☰ ▸ Ocultos, com Mostrar.
 - **Duas vistas** (Ctrl M alterna):
   - **Expandida:** uma janela com um cartão por programa, mostrando a situação no GitHub, as alterações locais e o executável. Cada cartão tem o botão da ação que resolve a situação (Atualizar, Enviar ou Gerar exe) e o Abrir. As outras ações e os detalhes (branch, commits) ficam no menu "…" do cartão. Embaixo fica o Registro, que abre sozinho durante uma operação.
   - **Compacta:** uma janela pequena (cerca de 380 px) no canto da tela, sempre por cima das outras. Cada programa tem uma linha com o ícone, o nome, a situação em poucas palavras (↓ atrás do GitHub, ↑ à frente, alterados, exe velho) e o botão que resolve (Atualizar, Enviar, Gerar exe). Um clique na linha abre o programa; o clique direito ou o ⋯ abre o mesmo menu do cartão. No cabeçalho: Verificar todos e Expandir (Ctrl M).
@@ -47,7 +48,7 @@ Pasta vizinha que não está no catálogo aparece também, com o que dá para de
 
 ## Configuração de cada pessoa
 
-`%APPDATA%\Dock\config.json`: pastas acrescentadas, programas tirados, vista, tema e posição das janelas. Erros inesperados vão para `%APPDATA%\Dock\erros.txt`.
+`%APPDATA%\Dock\config.json`: pastas acrescentadas, programas ocultos (chave `tirados`), vista, tema e posição das janelas. Erros inesperados vão para `%APPDATA%\Dock\erros.txt`.
 
 ## Por que esta tecnologia
 

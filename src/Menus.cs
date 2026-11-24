@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Linq;
 using System.Windows.Forms;
 
 static class Menus
@@ -74,12 +75,7 @@ static class Menus
         }
         Grupo(m, "Pasta");
         Acao(m, "pasta", "Abrir a pasta", null, true, false, delegate { Nucleo.Executar("pasta", p); });
-        if (!p.EhDock)
-            Acao(m, "remover", "Tirar do Dock", null, livre, true, delegate
-            {
-                if (Dialogos.Confirmar(dono.FindForm(), "Tirar " + p.Nome + " do Dock?", "A pasta " + p.NomePasta + " continua no disco. O Dock só deixa de mostrá-la.", "Tirar do Dock", Estilo.Perigo))
-                    Nucleo.Tirar(p);
-            });
+        if (!p.EhDock) Acao(m, "ocultar", "Ocultar", null, livre, false, delegate { Nucleo.Ocultar(p); });
         return m;
     }
 
@@ -92,6 +88,15 @@ static class Menus
         Acao(m, "verificar", "Verificar todos", "F5", !Nucleo.Verificando, false, delegate { Nucleo.VerificarTodos(true); });
         Acao(m, estaCompacto ? "expandir" : "compactar", estaCompacto ? "Dock expandido" : "Dock compacto", "Ctrl+M", true, false, compacto);
         Acao(m, "pasta", "Abrir a pasta Scripts", null, true, false, delegate { try { System.Diagnostics.Process.Start("explorer.exe", "\"" + Catalogo.Raiz + "\""); } catch { } });
+        if (Nucleo.Ocultos.Count > 0)
+        {
+            Grupo(m, "Ocultos");
+            foreach (Programa p in Nucleo.Ocultos.ToList())
+            {
+                Programa q = p;
+                Acao(m, "mostrar", "Mostrar " + q.Nome, null, true, false, delegate { Nucleo.Mostrar(q); });
+            }
+        }
         Grupo(m, "Tema");
         m.Items.Add(new ItemTemas());
         return m;

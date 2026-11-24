@@ -17,6 +17,8 @@ static class Nucleo
 {
     public static Config Cfg = Config.Ler();
     public static List<Programa> Programas = new List<Programa>();
+    /** Os que a pessoa ocultou: fora da grade e da telinha, de volta pelo menu ☰. */
+    public static List<Programa> Ocultos = new List<Programa>();
     public static readonly List<LinhaRegistro> Registro = new List<LinhaRegistro>();
     public static DateTime Consultado = DateTime.MinValue;
     public static bool SemRede;
@@ -79,6 +81,8 @@ static class Nucleo
             n.RepoOk = v.RepoOk; n.RemotoOk = v.RemotoOk; n.RamoAtual = v.RamoAtual; n.Local = v.Local; n.Remoto = v.Remoto;
             n.Frente = v.Frente; n.Atras = v.Atras; n.SemEnviar = v.SemEnviar; n.Mudancas = v.Mudancas;
         }
+        Ocultos = novos.Where(EstaOculto).OrderBy(p => p.Nome, StringComparer.CurrentCultureIgnoreCase).ToList();
+        novos.RemoveAll(EstaOculto);
         Programas = novos;
         if (erro != null && erro != ErroCatalogo) Escrever(null, erro, Classe.Erro);
         ErroCatalogo = erro;
@@ -169,14 +173,27 @@ static class Nucleo
 
     public static bool Verificando { get { return verificando != 0; } }
 
-    /** Tira a pasta do Dock (fica no disco). */
-    public static void Tirar(Programa p)
+    static bool EstaOculto(Programa p) { return !p.EhDock && Cfg.Tirados.Contains(p.Pasta, StringComparer.OrdinalIgnoreCase); }
+
+    /** Oculta o programa (a pasta continua no disco e no catálogo). */
+    public static void Ocultar(Programa p)
     {
         if (!Cfg.Tirados.Contains(p.Pasta, StringComparer.OrdinalIgnoreCase)) Cfg.Tirados.Add(p.Pasta);
-        Cfg.Pastas.RemoveAll(m => string.Equals(Json.Texto(m, "caminho"), p.Pasta, StringComparison.OrdinalIgnoreCase));
         Cfg.Gravar();
         Programas.Remove(p);
+        Ocultos = Ocultos.Concat(new[] { p }).OrderBy(x => x.Nome, StringComparer.CurrentCultureIgnoreCase).ToList();
         Disparar();
+        Avisa(p.Nome + " oculto", false);
+    }
+
+    /** Volta a mostrar um programa oculto. */
+    public static void Mostrar(Programa p)
+    {
+        Cfg.Tirados.RemoveAll(x => string.Equals(x, p.Pasta, StringComparison.OrdinalIgnoreCase));
+        Cfg.Gravar();
+        Carregar();
+        Programa n = Programas.FirstOrDefault(x => string.Equals(x.Pasta, p.Pasta, StringComparison.OrdinalIgnoreCase));
+        if (n != null && n.TemGit) Rodar(n, "consultando…", delegate { Operacoes.Situacao(n); }, null);
     }
 
     public static void Acrescentar(string pasta, string nome, string abrir)

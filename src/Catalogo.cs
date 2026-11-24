@@ -142,11 +142,11 @@ static class Leitura
     }
 }
 
-/** O gosto de cada pessoa: pastas acrescentadas, programas tirados, vista, tema e posição das janelas. */
+/** O gosto de cada pessoa: pastas acrescentadas, programas ocultos, vista, tema e posição das janelas. */
 class Config
 {
     public List<Dictionary<string, object>> Pastas = new List<Dictionary<string, object>>();
-    public List<string> Tirados = new List<string>();
+    public List<string> Tirados = new List<string>();   // os ocultos (a chave "tirados" ficou da primeira versão)
     public string Vista = "expandida", Tema = "grafite";
     public int[] Janela, Compacta;      // x, y, largura, altura (e 1 se maximizada); x, y
     public bool Registro;
@@ -292,7 +292,6 @@ static class Catalogo
             vistas.Add(p.Pasta);
             l.Add(p);
         }
-        l.RemoveAll(p => cfg.Tirados.Contains(p.Pasta, StringComparer.OrdinalIgnoreCase));
 
         // ordem: a do catálogo, depois as outras pelo nome; o próprio Dock por último
         Func<Programa, int> ordem = delegate (Programa p)

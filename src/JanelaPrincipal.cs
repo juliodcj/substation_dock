@@ -117,7 +117,8 @@ class JanelaPrincipal : Form
             : Nucleo.Consultado == DateTime.MinValue ? "GitHub ainda não consultado"
             : Nucleo.SemRede ? "sem acesso ao GitHub · última consulta às " + Nucleo.Consultado.ToString("HH:mm")
             : "GitHub consultado às " + Nucleo.Consultado.ToString("HH:mm");
-        return n + (n == 1 ? " programa" : " programas") + " · " + c;
+        int o = Nucleo.Ocultos.Count;
+        return n + (n == 1 ? " programa" : " programas") + (o > 0 ? " · " + o + (o == 1 ? " oculto" : " ocultos") : "") + " · " + c;
     }
 
     public void Animar()
