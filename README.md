@@ -1,0 +1,71 @@
+# Dock
+
+Um lugar só para abrir, atualizar e gerar os programas de engenharia da pasta `Scripts`. Substitui o `Painel.exe` de cada projeto: mostra cada programa com a situação no GitHub e a do executável, e faz Atualizar, Enviar, Gerar e Abrir.
+
+Para usar: abra o `Dock.exe`. Só abre uma janela do Dock por vez: abrir o exe de novo traz para a frente a que já está aberta.
+
+| Pasta | O que tem |
+|---|---|
+| `src/` | O código (C# 5, WinForms). |
+| `programas.json` | O catálogo: cada programa, como abre, como gera e como testa. |
+| `ferramentas/compilar.ps1` | Compila o `Dock.exe` na primeira vez, sem precisar do Dock. |
+| `design/` | Desenho da tela (`dock.src.html` → `dock.html`). Referência, não código. |
+| `prototipo/` | Primeiro protótipo, anterior ao manual. Superado pelo `design/`. |
+
+## Como funciona
+
+- Os programas são as pastas vizinhas do Dock dentro de `Scripts`. Cada pessoa da equipe tem a sua cópia da pasta, e o Dock acha o que estiver nela. Dá para adicionar outra pasta à mão e tirar uma da lista (a pasta não é apagada).
+- **Duas vistas** (Ctrl M alterna):
+  - **Expandida:** uma janela com um cartão por programa, mostrando a situação no GitHub, as alterações locais e o executável. Cada cartão tem o botão da ação que resolve a situação (Atualizar, Enviar ou Gerar exe) e o Abrir. As outras ações e os detalhes (branch, commits) ficam no menu "…" do cartão. Embaixo fica o Registro, que abre sozinho durante uma operação.
+  - **Compacta:** uma janela pequena (cerca de 380 px) no canto da tela, sempre por cima das outras. Cada programa tem uma linha com o ícone, o nome, a situação em poucas palavras (↓ atrás do GitHub, ↑ à frente, alterados, exe velho) e o botão que resolve (Atualizar, Enviar, Gerar exe). Um clique na linha abre o programa; o clique direito ou o ⋯ abre o mesmo menu do cartão. No cabeçalho: Verificar todos e Expandir (Ctrl M).
+- **Atualizar** guarda antes o que só existe na pasta: commits que não estão no GitHub numa branch `backup/<data-hora>`, alterações no `git stash`. Depois põe a pasta na `main` do GitHub e devolve as alterações guardadas. Se a devolução der conflito, a pasta fica igual ao GitHub e as alterações continuam no stash (o Registro avisa). Pasta sem repositório, ou com repositório quebrado, vira **Reparar**.
+- **Enviar** recusa quando a pasta está atrás do GitHub ou em outra branch. Roda os testes do programa quando um arquivo mudado é do tipo que eles cobrem, gera o exe se ele estiver no git e velho, pede nome, e-mail, arquivos e mensagem e faz commit e push na `main`.
+- **Gerar** roda os passos do programa (venv, `pyinstaller`, `npm`, `csc`, cópia) e mostra a saída no Registro. Se o programa estiver aberto, pergunta antes de fechá-lo.
+- **Abrir** gera antes o exe quando o código é mais novo que ele.
+
+## O próprio Dock
+
+O Dock é um cartão como os outros (`substation_dock`, repo `juliodcj/substation_dock`), com Atualizar, Enviar e Gerar. O `Dock.exe` vai no git, para quem só atualiza não precisar compilar.
+
+- Atualizar com o Dock aberto: o `Dock.exe` em uso é renomeado para `Dock.old.exe` (o Windows deixa renomear um exe aberto, não sobrescrever), o novo entra no lugar e o Dock oferece reabrir. O `Dock.old.exe` é apagado na abertura seguinte.
+- Atualizar relê o `programas.json`: um programa novo no catálogo aparece sem reabrir.
+- Enviar uma mudança no código do Dock gera o `Dock.exe` antes, para o exe no GitHub não ficar atrás do código.
+
+## Compilar
+
+- Primeira vez, ou sem Dock funcionando: `powershell -ExecutionPolicy Bypass -File ferramentas\compilar.ps1`.
+- Depois: menu ⋯ do cartão Dock ▸ Gerar.
+- Usa o `csc.exe` do .NET Framework 4 (`%WINDIR%\Microsoft.NET\Framework64\v4.0.30319`). C# 5: sem `$"..."`, sem `?.`, sem membros com `=>`.
+
+## Catálogo (`programas.json`)
+
+Cada programa tem `id`, `nome`, `tec`, `desc`, `repo`, `pastas` (nomes possíveis da pasta), `logo` (caminho SVG em caixa 16), `exe`, `abrir`, `processo` (para fechar antes de gerar), `fontes` e `ignorarFontes` (para saber se o exe está velho), `testes` (`cmd`, `args`, `quando`) e `gerar` (lista de passos: `venv`, `modulo`, `npm`, `icone`, `cmd`, `copiar`).
+
+Marcadores nos comandos: `{raiz}` pasta do programa, `{tmp}` pasta temporária fora do OneDrive, `{venv}` python do `.venv`, `{python}` python instalado, `{csc}` compilador C#.
+
+Pasta vizinha que não está no catálogo aparece também, com o que dá para descobrir dela. `ignorar` lista as pastas que nunca aparecem.
+
+## Configuração de cada pessoa
+
+`%APPDATA%\Dock\config.json`: pastas acrescentadas, programas tirados, vista, tema e posição das janelas. Erros inesperados vão para `%APPDATA%\Dock\erros.txt`.
+
+## Por que esta tecnologia
+
+**C# WinForms**, compilado com o `csc.exe` do .NET Framework que já vem no Windows (C# 5).
+
+- O Dock roda `git`, `explorer`, `pyinstaller`, `npm` e os executáveis dos programas. Isso pede um programa de desktop.
+- O `csc.exe` está em toda máquina da empresa: compilar e rodar não pede instalação nem permissão de administrador.
+- O código do `Painel.cs` dos projetos (git, stash, backup, gerar) é aproveitado quase como está.
+- O executável fica com algumas centenas de KB e abre na hora. A vista compacta é um `Form` pequeno com `TopMost`, coisa simples no WinForms.
+
+Descartados:
+
+- **Webapp, ou HTML com casca:** o navegador não roda `git` nem grava arquivos (DLP). Precisaria de um servidor local, como o lançador C# do Circuits, com os problemas de porta e de perfil do Edge que ele teve.
+- **Python + PySide6:** precisaria de Python e das dependências em cada máquina, ou de um exe de dezenas de MB. Para uma lista com botões, é peso sem ganho.
+- **Script `.bat` ou PowerShell:** não mostra a situação de vários programas lado a lado nem dá retorno durante a operação.
+
+## Desenho
+
+- Gerar a página: `python design/montar.py`. Junta `design/temas.css` e o `bundle.css` do Grafite (`../manual/`) ao `dock.src.html`.
+- Ver no navegador: a configuração `design` em `.claude/launch.json` serve a pasta `design/` na porta 8766.
+- Publicado em https://claude.ai/artifact/VZui2bH5em568f8jbaKz6u.

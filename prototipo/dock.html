@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="grafite-light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dock de programas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Grafite: os programas são de tema claro por decisão do sistema; o Dock segue o tema escolhido no menu, não o do sistema operacional. */
+:root{color-scheme:light;--font-sans:Inter,"Segoe UI",system-ui,Helvetica,Arial,sans-serif;--sombra-flutuante:0 1px 2px rgba(17,24,39,0.06),0 4px 14px rgba(17,24,39,0.08);--raio-miolo:2px;--raio-p:4px;--raio:6px}
+:root{--fundo:#f5f6f8;--superficie:#ffffff;--superficie-2:#f0f2f5;--realce:#f7f8fa;--borda:#e2e5ea;--borda-forte:#cdd2d9;--texto-1:#111827;--texto-2:#414b5a;--texto-3:#5f6875;--texto-4:#9ca3af;--acento:#2457d6;--acento-hover:#1d47b3;--acento-fundo:#e8eefc;--ok:#1b7a43;--ok-fundo:#e6f4ec;--alerta:#93600a;--alerta-fundo:#fbf1dc;--erro:#bc2c2a;--erro-fundo:#fbe7e6;--cab:#222b3a;--cab-borda:#161d29;--cab-borda-forte:#6b7689;--cab-realce:#354052;--cab-texto-1:#ffffff;--cab-texto-2:#d7dce5;--cab-texto-3:#bcc4d1;--cab-texto-4:#6f7a8c;--cab-marca:#ffffff;--cab-sobre-marca:#222b3a;--cab-acao:#ffffff;--cab-acao-hover:#e8eefc;--cab-acao-texto:#1d47b3;--cab-alerta:#ffd27a;--cab-erro:#ffd0cc;--mesa:#f1f0f0}
+:root[data-theme="cobalto-light"]{--fundo:#f3f5fa;--superficie-2:#edf0f7;--realce:#f6f8fc;--borda:#dfe3ee;--borda-forte:#c7cede;--texto-1:#0f1b33;--texto-2:#3b4660;--texto-3:#5a6580;--texto-4:#9aa3b8;--acento:#1f4fd0;--acento-hover:#173ea8;--acento-fundo:#e6ecfd;--cab:#1b47b8;--cab-borda:#163a99;--cab-borda-forte:#6f8fe0;--cab-realce:#2a54c0;--cab-texto-2:#dbe4fb;--cab-texto-3:#d3ddfa;--cab-texto-4:#7f97dc;--cab-sobre-marca:#1b47b8;--cab-acao-hover:#e6ecfd;--cab-acao-texto:#173ea8}
+:root[data-theme="petroleo-light"]{--fundo:#f3f6f5;--superficie-2:#ebf0ef;--realce:#f5f8f7;--borda:#dde4e2;--borda-forte:#c4cfcc;--texto-1:#10201f;--texto-2:#3a4a48;--texto-3:#566664;--texto-4:#9aa8a5;--acento:#0b6b76;--acento-hover:#08545d;--acento-fundo:#e0f1f2;--cab:#0d4a52;--cab-borda:#093a41;--cab-borda-forte:#5f979e;--cab-realce:#1c5f68;--cab-texto-2:#d3e8ea;--cab-texto-3:#b7d5d8;--cab-texto-4:#6b9ba1;--cab-sobre-marca:#0d4a52;--cab-acao-hover:#e0f1f2;--cab-acao-texto:#08545d}
+:root[data-theme="ameixa-light"]{--fundo:#f7f5f2;--superficie-2:#f1eeea;--realce:#faf8f6;--borda:#e6e1da;--borda-forte:#d3ccc2;--texto-1:#221a1f;--texto-2:#4b4247;--texto-3:#685e63;--texto-4:#a89fa2;--acento:#7139b8;--acento-hover:#5b2c97;--acento-fundo:#f0e8fb;--cab:#4a235f;--cab-borda:#3a1a4c;--cab-borda-forte:#9a7bae;--cab-realce:#5e3574;--cab-texto-2:#e6dbee;--cab-texto-3:#d1c0de;--cab-texto-4:#9479a6;--cab-sobre-marca:#4a235f;--cab-acao-hover:#f0e8fb;--cab-acao-texto:#5b2c97}
+
+/* ==========================================================================
+   Grafite — peças da interface. Só var(--…) de tokens.css; nenhuma cor solta,
+   fora o branco do texto sobre acento e do botão da chave (iguais em todos os temas).
+   Prefixo g-. Resposta ao mouse em 100 ms; nada muda de tamanho nem de lugar.
+   ========================================================================== */
+.g-app, .g-app button, .g-app input, .g-app select, .g-app textarea, .g-app kbd { font-family: var(--font-sans); }
+.g-app { font-size: 13px; line-height: 20px; color: var(--texto-1); background: var(--fundo); font-feature-settings: 'cv11' 1; }
+.g-app *, .g-app *::before, .g-app *::after { box-sizing: border-box; }
+.g-app button { cursor: pointer; transition: background-color .1s, border-color .1s, color .1s, box-shadow .1s; }
+.g-app button:disabled { cursor: default; }
+.g-app :focus-visible { outline: none; box-shadow: 0 0 0 3px var(--acento-fundo), 0 0 0 1px var(--acento); }
+.g-num-t { font-variant-numeric: tabular-nums; }
+
+/* ícones: traço 1,5 numa grade de 16 */
+.g-ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- cabeçalho (52 px) */
+.g-cab { display: flex; align-items: center; gap: 14px; height: 52px; padding: 0 12px 0 16px; white-space: nowrap; background: var(--cab); border-bottom: 1px solid var(--cab-borda); color: var(--cab-texto-2); min-width: 0; }
+.g-marca { display: flex; align-items: center; gap: 9px; font-size: 15px; line-height: 20px; font-weight: 700; letter-spacing: -0.01em; color: var(--cab-texto-1); user-select: none; }
+.g-logo { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--raio); background: var(--cab-marca); color: var(--cab-sobre-marca); flex: none; }
+.g-logo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.g-div { width: 1px; height: 22px; background: var(--cab-borda-forte); flex: none; }
+.g-doc { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.g-doc-nome { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--cab-texto-1); overflow: hidden; text-overflow: ellipsis; }
+.g-doc-meta { font-size: 12px; line-height: 16px; color: var(--cab-texto-3); overflow: hidden; text-overflow: ellipsis; }
+.g-etapas { display: flex; align-self: stretch; margin-left: 8px; }
+.g-etapas button { position: relative; display: flex; align-items: center; gap: 7px; height: 100%; padding: 0 12px; border: 0; background: none; color: var(--cab-texto-3); font-size: 13px; font-weight: 500; }
+.g-etapas button:hover { color: var(--cab-texto-1); }
+.g-etapas button.ativa { color: var(--cab-texto-1); font-weight: 600; }
+.g-etapas button.ativa::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--cab-marca); }
+.g-passo { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--cab-realce); color: var(--cab-texto-3); font-size: 11px; font-weight: 600; }
+.g-etapas button.ativa .g-passo { background: var(--cab-marca); color: var(--cab-sobre-marca); }
+.g-cab-fim { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.g-cab-acao { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; margin-right: 6px; border: 1px solid var(--cab-acao); border-radius: var(--raio-p); background: var(--cab-acao); color: var(--cab-acao-texto); font-size: 13px; font-weight: 600; }
+.g-cab-acao:hover:not(:disabled) { background: var(--cab-acao-hover); border-color: var(--cab-acao-hover); }
+.g-cab-acao .g-cont { background: var(--cab-acao-hover); color: var(--cab-acao-texto); }
+.g-cab .g-icone { color: var(--cab-texto-2); }
+.g-cab .g-icone:hover:not(:disabled), .g-cab .g-icone.aberto { background: var(--cab-realce); color: var(--cab-texto-1); }
+.g-cab .g-icone:disabled { color: var(--cab-texto-4); }
+.g-sujo::after { content: ''; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--cab-alerta); box-shadow: 0 0 0 2px var(--cab); }
+.g-cab-aviso { font-size: 12px; color: var(--cab-erro); }
+
+/* ---------- botões */
+.g-botao { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--superficie); color: var(--texto-1); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.g-botao:hover:not(:disabled) { background: var(--superficie-2); border-color: var(--texto-4); }
+.g-botao.ativa { background: var(--acento-fundo); border-color: var(--acento); color: var(--acento); }
+.g-botao.primario { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
+.g-botao.primario:hover:not(:disabled) { background: var(--acento-hover); border-color: var(--acento-hover); }
+.g-botao.fantasma { border-color: transparent; background: none; color: var(--texto-2); }
+.g-botao.fantasma:hover:not(:disabled) { background: var(--superficie-2); border-color: transparent; color: var(--texto-1); }
+.g-botao.destrutivo { color: var(--erro); }
+.g-botao.destrutivo:hover:not(:disabled) { background: var(--erro-fundo); border-color: var(--erro); }
+.g-botao.compacto { height: 26px; padding: 0 8px; font-size: 12px; }
+.g-botao.mini { height: 22px; padding: 0 6px; font-size: 11px; }
+.g-botao.grande { height: 34px; padding: 0 14px; font-size: 13px; }
+.g-botao:disabled { opacity: .5; }
+.g-botao .g-ic { width: 14px; height: 14px; }
+.g-botao.grande .g-ic { width: 16px; height: 16px; }
+
+.g-icone { position: relative; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: var(--raio-p); background: none; color: var(--texto-2); flex: none; }
+.g-icone:hover:not(:disabled), .g-icone.aberto { background: var(--superficie-2); color: var(--texto-1); }
+.g-icone.ativa { background: var(--acento-fundo); color: var(--acento); }
+.g-icone:disabled { color: var(--texto-4); }
+.g-icone.p { width: 30px; height: 30px; }
+.g-icone.mini { width: 22px; height: 22px; }
+.g-icone.mini .g-ic { width: 14px; height: 14px; }
+
+/* ---------- segmentado */
+.g-seg { display: inline-flex; gap: 2px; padding: 2px; background: var(--superficie-2); border-radius: var(--raio-p); }
+.g-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 26px; padding: 0 10px; border: 0; border-radius: var(--raio-miolo); background: none; color: var(--texto-3); font-size: 12px; font-weight: 500; }
+.g-seg button:hover:not(:disabled):not(.ativa) { color: var(--texto-1); }
+.g-seg button.ativa { background: var(--superficie); color: var(--texto-1); font-weight: 600; box-shadow: inset 0 0 0 1px var(--borda-forte); }
+.g-seg button:disabled { color: var(--texto-4); }
+.g-seg .g-ic { width: 14px; height: 14px; }
+
+/* ---------- campos */
+.g-campo { display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--texto-3); }
+.g-entrada, .g-num, .g-sel { display: flex; align-items: center; height: 30px; padding: 0 8px; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--superficie); color: var(--texto-1); font-size: 13px; font-weight: 400; }
+.g-entrada { width: 100%; outline: none; }
+.g-entrada::placeholder { color: var(--texto-3); }
+.g-num input, .g-sel select { flex: 1; min-width: 0; height: 26px; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; }
+.g-num input { text-align: right; font-variant-numeric: tabular-nums; }
+.g-num em { margin-left: 4px; font-style: normal; font-size: 11px; color: var(--texto-3); }
+.g-sel { position: relative; padding-right: 26px; }
+.g-sel select { appearance: none; cursor: pointer; }
+.g-sel .g-ic { position: absolute; right: 7px; color: var(--texto-3); pointer-events: none; }
+.g-entrada:focus, .g-num:focus-within, .g-sel:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-fundo); }
+.g-calc { display: flex; align-items: center; justify-content: flex-end; height: 30px; padding: 0 8px; border-radius: var(--raio-p); background: var(--superficie-2); color: var(--texto-1); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.g-calc em { margin-left: 4px; font-style: normal; font-size: 11px; color: var(--texto-3); }
+.g-busca { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--superficie); color: var(--texto-3); }
+.g-busca:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-fundo); }
+.g-busca input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--texto-1); font: inherit; font-size: 13px; }
+.g-busca kbd { font-size: 11px; color: var(--texto-3); }
+
+/* ---------- chave */
+.g-chave { appearance: none; position: relative; width: 32px; height: 18px; margin: 0; border: 0; border-radius: 999px; background: var(--borda-forte); cursor: pointer; transition: background-color .15s; flex: none; }
+.g-chave::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: transform .15s; }
+.g-chave:checked { background: var(--acento); }
+.g-chave:checked::after { transform: translateX(14px); }
+.g-chave:disabled { opacity: .5; cursor: default; }
+.g-chave-linha { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--texto-1); }
+
+/* ---------- contador, selo, severidade */
+.g-cont { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding: 0 6px; border-radius: var(--raio-p); background: var(--superficie-2); color: var(--texto-3); font-size: 11px; line-height: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.g-cont.erro { background: var(--erro-fundo); color: var(--erro); }
+.g-cont.alerta { background: var(--alerta-fundo); color: var(--alerta); }
+.g-selo { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: var(--raio-p); font-size: 11px; line-height: 14px; font-weight: 600; white-space: nowrap; background: var(--superficie-2); color: var(--texto-2); }
+.g-selo .g-ic { width: 12px; height: 12px; stroke-width: 1.8; }
+.g-selo.ok { background: var(--ok-fundo); color: var(--ok); }
+.g-selo.alerta { background: var(--alerta-fundo); color: var(--alerta); }
+.g-selo.erro { background: var(--erro-fundo); color: var(--erro); }
+.g-selo.acento { background: var(--acento-fundo); color: var(--acento); }
+.g-sev { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.g-sev .g-ic { width: 15px; height: 15px; }
+.g-sev.ok { color: var(--ok); }
+.g-sev.alerta { color: var(--alerta); }
+.g-sev.erro { color: var(--erro); }
+.g-sev.acento { color: var(--acento); }
+.g-sev.neutro { color: var(--texto-3); }
+
+/* ---------- cartão */
+.g-cartao { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+.g-cartao-topo { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--borda); }
+.g-cartao-topo h3 { margin: 0; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--texto-1); }
+.g-cartao-topo .g-fim { margin-left: auto; display: flex; gap: 8px; }
+.g-cartao-corpo { padding: 12px; }
+
+/* ---------- topo de página */
+.g-topo { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 16px 20px 12px; }
+.g-topo h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; color: var(--texto-1); }
+.g-topo .g-topo-meta { min-width: 0; font-size: 12px; line-height: 16px; color: var(--texto-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-topo .g-fim { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+
+/* ---------- tabela */
+.g-tabela-caixa { overflow: auto; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); }
+.g-tabela { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--superficie); }
+.g-tabela th { position: sticky; top: 0; z-index: 1; height: 28px; padding: 0 8px; background: var(--superficie-2); border-bottom: 1px solid var(--borda-forte); text-align: left; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--texto-2); white-space: nowrap; }
+.g-tabela td { height: 30px; padding: 0 8px; border-bottom: 1px solid var(--borda); white-space: nowrap; color: var(--texto-1); }
+.g-tabela tbody tr:last-child td { border-bottom: 0; }
+.g-tabela :is(th, td):first-child { padding-left: 12px; }
+.g-tabela :is(th, td):last-child { padding-right: 12px; }
+.g-tabela .d { text-align: right; font-variant-numeric: tabular-nums; }
+.g-tabela .n { width: 44px; padding: 0 !important; text-align: center; font-variant-numeric: tabular-nums; }
+.g-tabela td.n { background: var(--realce); color: var(--texto-3); }
+.g-tabela tr.sel td.n { background: var(--acento-fundo); color: var(--acento); font-weight: 600; }
+.g-tabela .fraco { color: var(--texto-3); }
+.g-tabela tbody tr:hover td { background: var(--realce); }
+.g-tabela tr.sel td { background: var(--acento-fundo); }
+.g-tabela.compacta td { height: 26px; }
+.g-tabela .g-acoes-linha { display: flex; gap: 4px; justify-content: flex-end; }
+
+/* ---------- abas (dentro de painel) */
+.g-abas { display: flex; align-items: center; padding: 0 8px 0 10px; border-bottom: 1px solid var(--borda); background: var(--superficie); }
+.g-abas button { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border: 0; background: none; color: var(--texto-3); font-size: 13px; font-weight: 500; }
+.g-abas button:hover { color: var(--texto-1); }
+.g-abas button.ativa { color: var(--texto-1); font-weight: 600; }
+.g-abas button.ativa::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--texto-1); }
+
+/* ---------- o que flutua */
+.g-flutua { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra-flutuante); color: var(--texto-2); }
+.g-flutua .g-icone .g-ic { width: 19px; height: 19px; stroke-width: 1.4; }
+.g-flutua-div { width: 1px; height: 18px; margin: 0 3px; background: var(--borda); }
+
+/* ---------- menu */
+.g-menu { min-width: 260px; padding: 6px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra-flutuante); }
+.g-menu-grupo { padding: 8px 10px 4px; font-size: 11px; line-height: 14px; font-weight: 600; color: var(--texto-3); }
+.g-menu-grupo:not(:first-child) { margin-top: 4px; border-top: 1px solid var(--borda); padding-top: 10px; }
+.g-menu button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 24px; min-height: 32px; padding: 6px 10px; border: 0; border-radius: var(--raio-p); background: none; color: var(--texto-1); font-size: 13px; text-align: left; }
+.g-menu button:hover:not(:disabled) { background: var(--superficie-2); }
+.g-menu button.destrutivo { color: var(--erro); }
+.g-menu kbd { font-size: 12px; color: var(--texto-3); }
+.g-temas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 2px 4px 4px; }
+.g-menu .g-tema { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 5px; padding: 6px; color: var(--texto-2); font-size: 11px; line-height: 13px; text-align: center; }
+.g-tema-amostra { position: relative; display: block; height: 30px; overflow: hidden; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--fundo); }
+.g-tema-amostra::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 9px; background: var(--cab); }
+.g-tema-amostra::after { content: ''; position: absolute; left: 5px; bottom: 5px; width: 16px; height: 6px; border-radius: var(--raio-miolo); background: var(--acento); }
+.g-tema[aria-checked='true'] { color: var(--texto-1); }
+.g-tema[aria-checked='true'] .g-tema-amostra { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--acento); }
+
+/* ---------- estado vazio */
+.g-vazio { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 24px; text-align: center; }
+.g-vazio h2 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--texto-1); }
+.g-vazio p { margin: 0 0 8px; max-width: 360px; font-size: 13px; color: var(--texto-3); }
+
+/* ---------- barra de status (26 px) */
+.g-status { display: flex; align-items: center; gap: 16px; height: 26px; padding: 0 12px; background: var(--superficie); border-top: 1px solid var(--borda); font-size: 11px; line-height: 14px; font-weight: 500; color: var(--texto-3); white-space: nowrap; }
+.g-status .g-fim { margin-left: auto; display: flex; gap: 16px; }
+.g-status b { font-weight: 600; color: var(--texto-2); }
+
+/* ---------- aviso */
+.g-aviso { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra-flutuante); font-size: 13px; color: var(--texto-1); }
+.g-aviso .g-ic { color: var(--ok); }
+.g-aviso.erro .g-ic { color: var(--erro); }
+
+/* ---------- linha de repositório (padrão do Painel) */
+.g-repo { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 6px 0; margin: 0; font-size: 13px; line-height: 20px; text-align: left; }
+.g-repo dt { padding-right: 8px; font-size: 12px; font-weight: 400; color: var(--texto-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-repo dd { margin: 0; color: var(--texto-1); min-width: 0; }
+.g-repo .forte { font-weight: 600; }
+
+
+/* ---------- rodapé de diálogo: ações à direita, a principal por último */
+.g-pe { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--borda); background: var(--realce); }
+.g-pe-nota { margin-right: auto; font-size: 11px; color: var(--texto-3); }
+
+/* ==========================================================================
+   Paleta de propriedades: a gramática das faixas da direita (paleta.tsx do Circuits).
+   Seção recolhível · linha = rótulo de 112 px + um box de 26 px · 6 px entre linhas.
+   ========================================================================== */
+.g-paleta { display: flex; flex-direction: column; min-height: 0; background: var(--superficie); }
+.g-paleta-corpo { flex: 1; min-height: 0; overflow: auto; }
+.g-objeto { display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 16px; border-bottom: 1px solid var(--borda); }
+.g-objeto-ic { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: var(--raio); background: var(--superficie-2); color: var(--texto-1); }
+.g-objeto-ic .g-ic { width: 22px; height: 22px; }
+.g-objeto > div { min-width: 0; }
+.g-objeto b { display: block; overflow: hidden; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--texto-1); white-space: nowrap; text-overflow: ellipsis; }
+.g-objeto small { display: block; font-size: 12px; line-height: 16px; color: var(--texto-3); }
+.g-objeto-acoes { display: flex; align-items: center; gap: 2px; margin-left: auto; flex: none; }
+
+.g-sec { padding: 6px 12px 12px; border-bottom: 1px solid var(--borda); }
+.g-sec.fechada { padding-bottom: 6px; }
+.g-sec-cab { display: flex; align-items: center; gap: 6px; width: 100%; height: 26px; padding: 0; border: 0; background: none; color: var(--texto-2); font-size: 12px; text-align: left; }
+.g-sec-cab b { font-weight: 600; color: var(--texto-1); transition: color .1s; }
+.g-sec-cab:hover b { color: var(--acento); }
+.g-sec-cab > .g-ic { width: 12px; height: 12px; color: var(--texto-3); transition: transform .12s; }
+.g-sec.fechada .g-sec-cab > .g-ic { transform: rotate(-90deg); }
+.g-sec-extra { display: inline-flex; align-items: center; margin-left: auto; font-weight: 400; color: var(--texto-3); }
+.g-sec-grade { display: grid; gap: 6px; margin-top: 6px; }
+.g-sec.fechada .g-sec-grade { display: none; }
+
+.g-linha { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; min-height: 26px; }
+.g-linha.cheia { grid-template-columns: minmax(0, 1fr); }
+.g-linha.alta { align-items: start; }
+.g-linha.alta .g-rot { line-height: 26px; }
+.g-rot { padding-right: 8px; overflow: hidden; font-size: 12px; color: var(--texto-3); white-space: nowrap; text-overflow: ellipsis; }
+
+.g-box { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; height: 26px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--raio-miolo); font-size: 12px; color: var(--texto-1); font-variant-numeric: tabular-nums; }
+.g-box em { flex: none; font-style: normal; font-size: 11px; color: var(--texto-3); }
+.g-box :is(input, select) { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; }
+.g-box select { appearance: none; cursor: pointer; }
+.g-box.ed { background: var(--superficie); border-color: var(--borda-forte); }
+.g-box.ed:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-fundo); }
+.g-box.num input { text-align: right; }
+.g-box.sel { padding-right: 4px; }
+.g-box.sel > .g-ic { width: 14px; height: 14px; color: var(--texto-3); pointer-events: none; }
+.g-box.her :is(input, select), .g-box.her input::placeholder { color: var(--texto-3); }
+.g-box.erro :is(input, select) { color: var(--erro); }
+.g-auto { flex: none; padding: 0 4px; border-radius: var(--raio-miolo); background: var(--superficie-2); font-style: normal; font-size: 11px; line-height: 16px; color: var(--texto-3); }
+.g-box.calc { background: var(--superficie-2); }
+.g-box.calc > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.g-box.med b { font-weight: 600; }
+.g-box.med.ok b { color: var(--ok); }
+.g-box.med.alerta b { color: var(--alerta); }
+.g-box.med.erro b { color: var(--erro); }
+.g-box.msg { height: auto; min-height: 26px; padding-top: 4px; padding-bottom: 4px; background: var(--superficie-2); line-height: 16px; }
+.g-box.msg.erro { color: var(--erro); }
+.g-box > .g-acao { flex: none; height: 22px; margin-right: -4px; padding: 0 8px; border: 0; border-radius: var(--raio-miolo); background: var(--acento); color: #fff; font-size: 12px; font-weight: 600; }
+.g-box > .g-acao:hover { background: var(--acento-hover); }
+.g-box.seg { gap: 2px; padding: 2px; background: var(--superficie-2); }
+.g-box.seg button { display: flex; flex: 1; align-items: center; justify-content: center; gap: 4px; height: 22px; padding: 0; border: 0; border-radius: var(--raio-miolo); background: none; color: var(--texto-2); font-size: 12px; }
+.g-box.seg button.ativa { background: var(--superficie); color: var(--texto-1); box-shadow: 0 0 0 1px var(--borda-forte); }
+.g-box.chave { padding-left: 0; }
+.g-box .g-chave { flex: none; width: 32px; height: 18px; }
+.g-mais { display: flex; align-items: center; justify-content: center; width: 100%; height: 26px; border: 1px dashed var(--borda-forte); border-radius: var(--raio-miolo); background: none; color: var(--texto-2); font-size: 12px; }
+.g-mais:hover:not(:disabled) { border-color: var(--acento); color: var(--acento); }
+.g-lista { border: 1px solid var(--borda); border-radius: var(--raio-miolo); background: var(--superficie); }
+.g-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 84px; gap: 8px; align-items: center; height: 26px; padding: 0 8px; border-top: 1px solid var(--borda); font-size: 12px; color: var(--texto-1); }
+.g-item:first-child { border-top: 0; }
+.g-item > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.g-item .f { font-weight: 600; }
+.g-item .d { text-align: right; font-variant-numeric: tabular-nums; }
+.g-item.fraco { color: var(--texto-3); }
+.g-item.clicavel { cursor: pointer; }
+.g-item.clicavel:hover { background: var(--realce); }
+.g-item.div { display: block; height: 22px; background: var(--superficie-2); font-size: 11px; font-weight: 600; line-height: 22px; color: var(--texto-3); }
+.g-box.fichas { flex-wrap: wrap; gap: 2px; height: auto; min-height: 26px; padding: 2px; }
+.g-ficha { display: inline-flex; align-items: center; gap: 2px; height: 22px; padding: 0 2px 0 6px; border: 1px solid var(--borda-forte); border-radius: var(--raio-miolo); background: var(--superficie); font-size: 12px; font-weight: 500; }
+.g-ficha button { height: 100%; padding: 0 4px; border: 0; background: none; color: var(--texto-3); }
+.g-ficha:hover { border-color: var(--acento); }
+.g-ficha button:hover { color: var(--acento); }
+
+.g-cab-acao:disabled{opacity:.6}
+
+
+html,body{margin:0;height:100%}
+body{background:var(--fundo)}
+.janela{display:flex;flex-direction:column;height:100vh;min-height:520px}
+.miolo{flex:1;overflow:auto;min-height:0}
+.conteudo{padding:0 24px 24px}
+
+/* grade */
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:12px}
+.bloco{position:relative;display:flex;flex-direction:column;gap:12px;padding:14px 14px 12px;min-height:148px;text-align:left;background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio);color:var(--texto-1);font:inherit;cursor:pointer;transition:border-color .1s,background-color .1s}
+.bloco:hover{border-color:var(--borda-forte);background:var(--realce)}
+.bloco:focus-visible{outline:none;box-shadow:0 0 0 3px var(--acento-fundo),0 0 0 1px var(--acento)}
+.bloco-topo{display:flex;align-items:center;gap:10px}
+.prog-logo{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--raio);background:var(--cab);color:var(--cab-texto-1);flex:none}
+.prog-logo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.prog-logo.p{width:28px;height:28px}.prog-logo.p svg{width:16px;height:16px}
+.bloco h3{margin:0;font-size:15px;line-height:20px;font-weight:600}
+.bloco .tipo{display:block;font-size:11px;line-height:14px;font-weight:500;color:var(--texto-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bloco-topo>div{min-width:0}
+.bloco p{margin:0;font-size:12px;line-height:16px;color:var(--texto-3);flex:1}
+.bloco-pe{display:flex;align-items:center;gap:6px;min-height:22px}
+.bloco-pe .g-icone{margin-left:auto;margin-right:-6px}
+.bloco .ocupado{font-size:12px;color:var(--texto-3);display:inline-flex;align-items:center;gap:6px}
+.novo{align-items:center;justify-content:center;text-align:center;border-style:dashed;border-color:var(--borda-forte);background:none;color:var(--texto-3);gap:6px}
+.novo:hover{color:var(--texto-1);background:var(--superficie)}
+.novo .g-ic{width:20px;height:20px}
+.novo span{font-size:13px;font-weight:500}
+
+/* lista */
+.lista{background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio);overflow:hidden}
+.lin{display:grid;grid-template-columns:22px minmax(170px,1.1fr) minmax(220px,1.6fr) minmax(130px,.8fr) minmax(150px,.9fr) auto;align-items:center;gap:12px;min-height:52px;padding:8px 12px;border-bottom:1px solid var(--borda)}
+.lin:last-child{border-bottom:0}
+.lin.cab-l{min-height:28px;padding-top:0;padding-bottom:0;font-size:11px;font-weight:500;color:var(--texto-3)}
+.lin:not(.cab-l):hover{background:var(--realce)}
+.lin.aberta{background:var(--realce)}
+.nome{display:flex;align-items:center;gap:10px;min-width:0}
+.nome b{display:block;font-weight:600;font-size:13px;line-height:18px}
+.nome small{display:block;font-size:11px;line-height:14px;color:var(--texto-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nome>div{min-width:0}
+.cel{font-size:12px;line-height:16px;color:var(--texto-2);min-width:0}
+.cel .fraco{color:var(--texto-3)}
+.cel.alerta{color:var(--alerta)}
+.cel .g-sev{font-size:12px;line-height:16px}
+.cel .g-sev .g-ic{width:14px;height:14px}
+.acoes{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.lin .acoes{display:grid;grid-template-columns:repeat(4,auto);justify-content:end}
+.vago{visibility:hidden}
+.g-botao.sugerida{background:var(--acento-fundo);border-color:var(--acento);color:var(--acento);font-weight:600}
+.g-botao.sugerida:hover:not(:disabled){background:var(--acento-fundo);border-color:var(--acento-hover);color:var(--acento-hover)}
+.abre .g-ic{transition:transform .1s}
+.lin.aberta .abre .g-ic{transform:rotate(180deg)}
+.detalhe{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;padding:12px 16px 16px 46px;background:var(--realce);border-bottom:1px solid var(--borda)}
+.detalhe .g-repo{align-content:start}
+.detalhe .acoes{justify-content:flex-start;flex-wrap:wrap;grid-column:1/-1}
+.ultimo{font-size:12px;color:var(--texto-3);align-self:start}
+.ultimo b{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--texto-3);margin-bottom:6px}
+.ultimo pre{margin:0;padding:8px 10px;border:1px solid var(--borda);border-radius:var(--raio-p);background:var(--superficie);font:12px/18px Consolas,"Cascadia Mono",monospace;color:var(--texto-2);white-space:pre-wrap;max-height:132px;overflow:auto}
+
+/* registro */
+.registro{flex:none;border-top:1px solid var(--borda);background:var(--superficie);display:flex;flex-direction:column}
+.registro .g-abas{border-bottom:1px solid var(--borda)}
+.registro .g-abas .g-fim{margin-left:auto;display:flex;gap:2px}
+.registro pre{margin:0;height:150px;overflow:auto;padding:8px 16px;font:12px/18px Consolas,"Cascadia Mono",monospace;color:var(--texto-2);white-space:pre-wrap}
+.registro.fechado pre{display:none}
+.registro pre .t{color:var(--texto-4)}
+.registro pre .ok{color:var(--ok)}.registro pre .al{color:var(--alerta)}.registro pre .er{color:var(--erro)}.registro pre .cmd{color:var(--texto-1);font-weight:600}
+
+/* giro */
+.gira{animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.gira{animation:none}}
+
+/* menu e diálogo */
+.camada{position:fixed;inset:0;z-index:20}
+.pop{position:fixed;z-index:21}
+.vela{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(17,24,39,.32);padding:16px}
+.dialogo{width:min(480px,100%);background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio);box-shadow:var(--sombra-flutuante)}
+.dialogo h2{margin:0;padding:16px 16px 0;font-size:15px;line-height:20px;font-weight:600}
+.dialogo .corpo{padding:12px 16px;display:flex;flex-direction:column;gap:12px;font-size:13px;color:var(--texto-2)}
+.dialogo .corpo p{margin:0}
+.dialogo .pe{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px 16px}
+.dialogo .duas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dialogo .g-chave-linha{font-size:13px}
+.avisos{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+
+/* estreito */
+@media (max-width:1100px){
+ .lin{grid-template-columns:22px minmax(150px,1fr) minmax(200px,1.4fr) auto}
+ .lin .c-ramo,.lin .c-exe{display:none}
+}
+@media (max-width:720px){
+ .g-cab{gap:10px;padding:0 8px 0 12px}
+ .g-cab .g-div,.g-cab .g-doc,.g-cab-acao .txt{display:none}
+ .g-topo{padding:16px 16px 12px}.conteudo{padding:0 16px 16px}
+ .busca-topo{display:none}
+ .lin{grid-template-columns:22px minmax(0,1fr) auto;gap:8px}
+ .lin .c-sit{grid-column:2/4;grid-row:2}
+ .lin.cab-l{display:none}
+ .acoes .g-botao .txt{display:none}
+ .detalhe{grid-template-columns:1fr;padding:12px 16px}
+ .g-repo{grid-template-columns:110px 1fr}
+ .g-status .esc{display:none}
+}
+</style>
+</head>
+<body class="g-app">
+<div class="janela">
+ <header class="g-cab">
+  <div class="g-marca"><span class="g-logo"><svg viewBox="0 0 16 16"><path d="M2 2.5h5v5H2zM9 2.5h5v5H9zM2 9.5h5v4H2zM9 9.5h5v4H9z"/></svg></span>Dock</div>
+  <span class="g-div"></span>
+  <div class="g-doc"><span class="g-doc-nome">Scripts</span><span class="g-doc-meta" id="cab-meta"></span></div>
+  <div class="g-cab-fim">
+   <span class="g-cab-aviso" id="cab-aviso" hidden></span>
+   <button class="g-cab-acao" id="verificar-todos"><span data-ic="verificar"></span><span class="txt">Verificar todos</span></button>
+   <button class="g-icone" id="bt-menu" title="Menu" aria-label="Menu"><span data-ic="menu"></span></button>
+  </div>
+ </header>
+
+ <main class="miolo">
+  <div class="g-topo">
+   <h1>Programas</h1><span class="g-topo-meta" id="topo-meta"></span>
+   <div class="g-fim">
+    <label class="g-busca busca-topo" style="width:220px"><span data-ic="busca"></span><input id="busca" placeholder="Buscar programa" aria-label="Buscar programa"><kbd>Ctrl K</kbd></label>
+    <div class="g-seg" role="tablist" aria-label="Vista">
+     <button id="v-grade" class="ativa"><span data-ic="grade"></span>Grade</button>
+     <button id="v-lista"><span data-ic="lista"></span>Lista</button>
+    </div>
+   </div>
+  </div>
+  <div class="conteudo" id="conteudo"></div>
+ </main>
+
+ <section class="registro fechado" id="registro">
+  <nav class="g-abas"><button class="ativa" id="bt-reg"><span data-ic="terminal"></span>Registro <span class="g-cont" id="reg-cont">0</span></button>
+   <div class="g-fim"><button class="g-icone p" id="reg-limpar" title="Limpar o registro" aria-label="Limpar o registro"><span data-ic="remover"></span></button><button class="g-icone p abre" id="reg-abre" title="Mostrar o registro" aria-label="Mostrar o registro"><span data-ic="frente"></span></button></div>
+  </nav>
+  <pre id="reg" aria-live="polite"></pre>
+ </section>
+
+ <footer class="g-status" id="status"></footer>
+</div>
+<div class="avisos" id="avisos"></div>
+
+<script>
+const IC = {
+ busca:'M7 12.5a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11zM11 11l3.5 3.5', seta:'M4.5 6.5 8 10l3.5-3.5', menu:'M2.5 4h11M2.5 8h11M2.5 12h11',
+ pasta:'M1.5 3h4.5l1.5 1.5h7v9h-13zM1.5 6.5h13', novo:'M8 3v10M3 8h10', remover:'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9',
+ atualizar:'M8 1.5v9M4.5 7 8 10.5 11.5 7M2.5 13.5h11', enviar:'M8 14.5v-9M4.5 9 8 5.5 11.5 9M2.5 2.5h11',
+ gerar:'M8 1.5 13.5 4.5v7L8 14.5 2.5 11.5v-7zM2.5 4.5 8 7.5l5.5-3M8 7.5v7', abrir:'M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v4H2.5V4h4',
+ verificar:'M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3', grade:'M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z',
+ lista:'M5.5 3.5h8M5.5 8h8M5.5 12.5h8M2.5 3.5h.01M2.5 8h.01M2.5 12.5h.01', ramo:'M4.5 2v12M11.5 6.5c0 3-7 2.5-7 5M11.5 6.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+ terminal:'M1.5 2.5h13v11h-13zM4.5 6l2 2-2 2M8.5 10.5h3', ok:'M3 8.5 6.5 12 13 4.5', alerta:'M8 1.8 14.7 13.5H1.3zM8 6.5v3.2M8 11.6v.1',
+ erro:'M8 14.5a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13zM8 4.8v3.8M8 10.9v.1', frente:'M8 13.5v-11M4 6.5l4-4 4 4', atras:'M8 2.5v11M4 9.5l4 4 4-4',
+ fechar:'M4 4l8 8M12 4l-8 8', mais:'M3.5 8h.01M8 8h.01M12.5 8h.01', carrega:'M8 1.5a6.5 6.5 0 1 0 6.5 6.5'
+};
+const ic = (n, c='') => `<svg class="g-ic ${c}" viewBox="0 0 16 16" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+const LOGOS = {
+ circuits:'<path d="M1 8h4"/><circle cx="9" cy="8" r="4"/><path d="M6.2 5.2l5.6 5.6M11.8 5.2l-5.6 5.6"/>',
+ artemis:'<circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.5"/><path d="M8 8l6.5-6.5M11 1.5h3.5V5"/>',
+ verificador:'<path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M5.5 9.5l2 2 3.5-4"/>',
+ zeus:'<path d="M9 1.5 3.5 9h4L7 14.5 12.5 7h-4z"/>',
+ emissor:'<path d="M4 6V1.5h8V6M4 11.5H2V6h12v5.5h-2"/><path d="M4 9.5h8v5H4z"/>',
+ padronizador:'<path d="M2 2.5h12v11H2zM2 6h12M6 6v7.5"/>',
+ cabo:'<path d="M1.5 5.5c4 0 4 5 8 5h5M1.5 10.5c4 0 4-5 8-5h5"/>',
+ novo:'<path d="M3 3h10v10H3zM8 5.5v5M5.5 8h5"/>'
+};
+const logo = (k, p='') => `<span class="prog-logo ${p}"><svg viewBox="0 0 16 16">${LOGOS[k] || LOGOS.novo}</svg></span>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* Dados de exemplo tirados do levantamento das pastas em Scripts (24/11). A situação de cada repositório é simulada. */
+const PROGS = [
+ {id:'circuits', nome:'Circuits', tipo:'Vite · React', desc:'Diagrama e dimensionamento de circuitos de iluminação e tomadas.', pasta:'substation_circuit', exe:'Circuits.exe', fontes:'src',
+  git:{ramo:'claude/peaceful-hamilton-i74zod', acompanha:'main', frente:1, atras:0, alterados:0, novos:0,
+   local:['c4e91a7','DIALux: projetor VS, ordem dos conjuntos e série nos marcados','17/11 16:48'], remoto:['9b03f25','Painel: estado do executável','17/11 11:20']},
+  exeData:'17/11 17:02', exeEmDia:true},
+ {id:'artemis', nome:'Artemis', tipo:'Python', desc:'Leitura dos projetos e exportação para DXF por camada.', pasta:'substation_artemis', exe:'Artemis.exe', fontes:'artemis',
+  git:{ramo:'main', acompanha:'main', frente:0, atras:0, alterados:5, novos:1,
+   local:['3f9c2e1','Grafite Light do Verificador, etapas no cabeçalho, exportador DX','23/11 17:04'], remoto:['3f9c2e1','Grafite Light do Verificador, etapas no cabeçalho, exportador DX','23/11 17:04']},
+  exeData:'20/11 10:30', exeEmDia:false},
+ {id:'verificador', nome:'Verificador', tipo:'Python', desc:'Procura erros nos documentos do projeto antes da emissão.', pasta:'substation_verificador', exe:'Verificador.exe', fontes:'app.py',
+  git:{ramo:'main', acompanha:'main', frente:0, atras:2, alterados:3, novos:0,
+   local:['77ad410','Sonnet no inventário e no aprendizado, Opus onde procura erros','23/11 14:10'], remoto:['e2c58b9','Relatório agrupado por disciplina','24/11 08:37']},
+  exeData:'23/11 14:30', exeEmDia:true},
+ {id:'zeus', nome:'Zeus', tipo:'Python', desc:'Cálculo de malha de aterramento e proteção contra descargas.', pasta:'substation_zeus', exe:'Zeus.exe', fontes:'zeus',
+  git:{ramo:'main', acompanha:'main', frente:0, atras:0, alterados:2, novos:0,
+   local:['5d1e0c3','Interface na identidade da casa','22/09 10:15'], remoto:['5d1e0c3','Interface na identidade da casa','22/09 10:15']},
+  exeData:null, exeEmDia:false},
+ {id:'emissor', nome:'Emissor', tipo:'Python', desc:'Plotagem e emissão das folhas em lote.', pasta:'emissor', abre:'plotar.bat', git:null},
+ {id:'padronizador', nome:'Padronizador', tipo:'HTML', desc:'Gerador da lista de materiais no padrão da casa.', pasta:'padronizador_lm', abre:'gerador_materiais.html', git:null},
+ {id:'cabo', nome:'Cabo', tipo:'HTML', desc:'Dimensionamento de cabos de baixa tensão.', pasta:'substation_cabo', abre:'dimensionamento_cabos.html', git:null},
+];
+const RAIZ = 'C:\\Users\\julio.carvalho\\OneDrive - Marte Engenharia LTDA\\Documentos\\Scripts\\';
+const ocupado = {};   // id -> texto da operação em curso
+const ultimo = {};    // id -> linhas da última operação
+let vista = 'grade', aberta = null, consultado = '09:41', semRede = false;
+
+/* ---- situação, como no Painel */
+function situacao(p) {
+ const g = p.git;
+ if (!g) return {nivel:'neutro', ic:'pasta', texto:'Fora do git', curto:'Fora do git'};
+ if (g.quebrado) return {nivel:'erro', ic:'erro', texto:'Repositório local ausente ou corrompido', curto:'Corrompido'};
+ if (g.semRemoto) return {nivel:'alerta', ic:'alerta', texto:'Sem a versão do GitHub (verifique a conexão)', curto:'Sem GitHub'};
+ const ramo = g.ramo !== g.acompanha ? ` (branch ${g.ramo})` : '';
+ if (g.frente && g.atras) return {nivel:'erro', ic:'erro', texto:`Divergente: ${g.frente} à frente e ${g.atras} atrás do GitHub${ramo}`, curto:'Divergente'};
+ if (g.atras) return {nivel:'alerta', ic:'atras', texto:`${g.atras} commit(s) atrás do GitHub: atualize${ramo}`, curto:`${g.atras} atrás`};
+ if (g.frente) return {nivel:'acento', ic:'frente', texto:`${g.frente} commit(s) à frente: ainda não enviado(s) ao GitHub${ramo}`, curto:`${g.frente} à frente`};
+ return {nivel:'ok', ic:'ok', texto:'Em dia com o GitHub' + ramo, curto:'Em dia'};
+}
+function estadoExe(p) {
+ if (!p.exe) return null;
+ if (!p.exeData) return {nivel:'alerta', ic:'alerta', texto:'não gerado'};
+ if (p.exeEmDia) return {nivel:'ok', ic:'ok', texto:`gerado ${p.exeData} · em dia com o código`};
+ return {nivel:'alerta', ic:'alerta', texto:`gerado ${p.exeData} · código mais novo (${p.fontes}): gere de novo`};
+}
+const alteracoes = g => (g.alterados || g.novos) ? `${g.alterados} arquivo(s) alterado(s)` + (g.novos ? `, ${g.novos} novo(s) fora do git` : '') : 'nenhuma';
+function pior(p) {  // o selo do bloco: o pior estado entre situação e executável
+ const s = situacao(p), e = estadoExe(p);
+ const peso = {erro:4, alerta:3, acento:2, ok:1, neutro:0};
+ if (e && peso[e.nivel] > peso[s.nivel]) return {nivel:e.nivel, ic:e.ic, curto: p.exeData ? 'Exe antigo' : 'Sem exe'};
+ if (s.nivel === 'ok' && p.git.alterados) return {nivel:'ok', ic:'ok', curto:'Em dia', extra:`${p.git.alterados} alterado(s)`};
+ return s;
+}
+function sugerida(p) {  // a ação que resolve a situação atual
+ const g = p.git; if (!g) return null;
+ if (g.atras || g.quebrado) return 'atualizar';
+ if (g.frente) return 'enviar';
+ if (p.exe && (!p.exeData || !p.exeEmDia)) return 'gerar';
+ return null;
+}
+const pode = (p, a) => {
+ if (ocupado[p.id]) return false;
+ const g = p.git;
+ if (a === 'enviar') return !!g && !g.quebrado && g.frente > 0;
+ if (a === 'abrir') return p.exe ? !!p.exeData : true;
+ return true;
+};
+
+/* ---- desenho */
+const $ = s => document.querySelector(s);
+function render() {
+ const q = $('#busca').value.trim().toLowerCase();
+ const lista = PROGS.filter(p => !q || (p.nome + ' ' + p.pasta + ' ' + p.tipo).toLowerCase().includes(q));
+ const noGit = PROGS.filter(p => p.git).length;
+ const atencao = PROGS.filter(p => { const w = pior(p).nivel; return w === 'alerta' || w === 'erro'; }).length;
+ $('#cab-meta').textContent = `${PROGS.length} programas · consultado ${consultado}`;
+ $('#topo-meta').textContent = `${PROGS.length} programas · ${noGit} no git` + (atencao ? ` · ${atencao} pedem atenção` : '');
+ $('#status').innerHTML = `<span><b>${PROGS.length}</b> programas</span><span><b>${noGit}</b> no git</span><span><b>${atencao}</b> pedem atenção</span>`
+  + `<div class="g-fim"><span class="esc">${semRede ? 'Sem acesso ao GitHub · última consulta ' : 'GitHub consultado '}${consultado}</span><span>Dock 0.1 · protótipo</span></div>`;
+ $('#v-grade').classList.toggle('ativa', vista === 'grade');
+ $('#v-lista').classList.toggle('ativa', vista === 'lista');
+ const c = $('#conteudo');
+ if (!lista.length) { c.innerHTML = `<div class="g-cartao g-vazio"><h2>Nenhum programa com “${esc(q)}”</h2><p>A busca olha o nome, a pasta e o tipo.</p></div>`; return; }
+ c.innerHTML = vista === 'grade' ? grade(lista) : listaHtml(lista);
+}
+function selo(p) {
+ if (ocupado[p.id]) return `<span class="ocupado">${ic('carrega','gira')}${esc(ocupado[p.id])}</span>`;
+ const w = pior(p);
+ return `<span class="g-selo ${w.nivel === 'neutro' ? '' : w.nivel}">${ic(w.ic)}${w.curto}</span>` + (w.extra ? `<span class="g-cont alerta" title="Alterações locais">${w.extra}</span>` : '');
+}
+function grade(l) {
+ return `<div class="grade">` + l.map(p => `
+  <div class="bloco" role="button" tabindex="0" data-abrir="${p.id}" title="${pode(p,'abrir') ? 'Abrir ' + esc(p.nome) : esc(p.exe) + ' ainda não foi gerado'}">
+   <div class="bloco-topo">${logo(p.id)}<div><h3>${esc(p.nome)}</h3><span class="tipo">${esc(p.tipo)} · ${esc(p.exe || p.abre)}</span></div></div>
+   <p>${esc(p.desc)}</p>
+   <div class="bloco-pe">${selo(p)}<button class="g-icone mini" data-acao="pasta" data-id="${p.id}" title="Abrir a pasta" aria-label="Abrir a pasta de ${esc(p.nome)}">${ic('pasta')}</button></div>
+  </div>`).join('') + `
+  <button class="bloco novo" id="bt-novo">${ic('novo')}<span>Adicionar programa</span></button></div>`;
+}
+function botao(p, a, rot, icn, extra='') {
+ const sug = sugerida(p) === a ? ' sugerida' : '';
+ return `<button class="g-botao compacto${sug} ${extra}" data-acao="${a}" data-id="${p.id}" ${pode(p,a) ? '' : 'disabled'} title="${esc(rot)}">${ic(icn)}<span class="txt">${esc(rot)}</span></button>`;
+}
+function acoesLinha(p, completo) {
+ const b = [], vago = (a, r, i) => completo ? '' : botao(p, a, r, i, 'vago').replace('<button', '<button tabindex="-1" aria-hidden="true"');
+ if (p.git) { b.push(botao(p,'atualizar', completo ? 'Atualizar do GitHub' : 'Atualizar','atualizar')); b.push(botao(p,'enviar', completo ? 'Enviar para o GitHub' : 'Enviar','enviar')); }
+ else b.push(vago('atualizar','Atualizar','atualizar'), vago('enviar','Enviar','enviar'));
+ if (p.exe) b.push(botao(p,'gerar', completo ? `Gerar ${p.exe}` : 'Gerar exe','gerar'));
+ else b.push(vago('gerar','Gerar exe','gerar'));
+ b.push(botao(p,'abrir', completo ? `Abrir ${p.nome}` : 'Abrir','abrir'));
+ if (completo) { if (p.git) b.push(botao(p,'verificar','Verificar','verificar','fantasma')); b.push(botao(p,'pasta','Abrir a pasta','pasta','fantasma')); }
+ return b.join('');
+}
+function listaHtml(l) {
+ return `<div class="lista"><div class="lin cab-l"><span></span><span>Programa</span><span>Situação</span><span class="c-ramo">Alterações locais</span><span class="c-exe">Executável</span><span style="text-align:right">Ações</span></div>` + l.map(p => {
+  const s = situacao(p), e = estadoExe(p), g = p.git, ab = aberta === p.id;
+  const sit = ocupado[p.id] ? `<span class="g-sev neutro">${ic('carrega','gira')}${esc(ocupado[p.id])}</span>` : `<span class="g-sev ${s.nivel}" style="font-weight:600">${ic(s.ic)}${esc(s.texto)}</span>`;
+  return `<div class="lin${ab ? ' aberta' : ''}">
+   <button class="g-icone mini abre" data-abre="${p.id}" aria-expanded="${ab}" title="${ab ? 'Recolher' : 'Ver detalhes'}" aria-label="Detalhes de ${esc(p.nome)}">${ic('seta')}</button>
+   <div class="nome">${logo(p.id,'p')}<div><b>${esc(p.nome)}</b><small>${esc(p.pasta)}${g ? ' · ' + esc(g.ramo) : ''}</small></div></div>
+   <div class="cel c-sit">${sit}</div>
+   <div class="cel c-ramo ${g && (g.alterados || g.novos) ? 'alerta' : ''}">${g ? esc(alteracoes(g)) : '<span class="fraco">—</span>'}</div>
+   <div class="cel c-exe">${e ? `<span class="g-sev ${e.nivel}">${ic(e.ic)}${p.exeData ? (p.exeEmDia ? 'em dia' : 'código mais novo') : 'não gerado'}</span>` : `<span class="fraco">${esc(p.abre)}</span>`}</div>
+   <div class="acoes">${acoesLinha(p, false)}</div>
+  </div>` + (ab ? detalhe(p) : '');
+ }).join('') + `<div class="lin"><span></span><button class="g-botao fantasma compacto" id="bt-novo" style="justify-self:start">${ic('novo')}Adicionar programa</button></div></div>`;
+}
+function detalhe(p) {
+ const g = p.git, s = situacao(p), e = estadoExe(p);
+ const linhas = g ? `
+  <dt>Situação</dt><dd><span class="g-sev ${s.nivel} forte">${ic(s.ic)}${esc(s.texto)}</span></dd>
+  <dt>Esta pasta</dt><dd>${g.local.map(esc).join(' · ')}</dd>
+  <dt>GitHub</dt><dd>${esc(g.acompanha)} · ${g.remoto.map(esc).join(' · ')}</dd>
+  <dt>Alterações locais</dt><dd style="${g.alterados || g.novos ? 'color:var(--alerta)' : ''}">${esc(alteracoes(g))}</dd>` : `
+  <dt>Situação</dt><dd><span class="g-sev neutro">${ic('pasta')}Fora do git: atualizar e enviar não se aplicam</span></dd>
+  <dt>Abre</dt><dd>${esc(p.abre)}</dd>`;
+ const exe = e ? `<dt>${esc(p.exe)}</dt><dd><span class="g-sev ${e.nivel}">${ic(e.ic)}${esc(e.texto)}</span></dd>` : '';
+ const log = ultimo[p.id] ? ultimo[p.id].map(esc).join('\n') : 'Nenhuma operação nesta sessão.';
+ return `<div class="detalhe"><dl class="g-repo">${linhas}${exe}<dt>Pasta</dt><dd style="color:var(--texto-3);word-break:break-all">${esc(RAIZ + p.pasta)}</dd></dl>
+  <div class="ultimo"><b>Última operação</b><pre>${log}</pre></div>
+  <div class="acoes">${acoesLinha(p, true)}</div></div>`;
+}
+
+/* ---- registro */
+let regN = 0;
+function hora() { const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0'); }
+function log(id, texto, cls='') {
+ const pre = $('#reg');
+ pre.insertAdjacentHTML('beforeend', `<span class="t">${hora()}</span> ${id ? `<span class="cmd">[${esc(id)}]</span> ` : ''}<span class="${cls}">${esc(texto)}</span>\n`);
+ pre.scrollTop = pre.scrollHeight;
+ if (id) (ultimo[id] = ultimo[id] || []).push(texto);
+ $('#reg-cont').textContent = ++regN;
+}
+function abreRegistro(v) {
+ const r = $('#registro'); r.classList.toggle('fechado', !v);
+ $('#reg-abre').innerHTML = ic(v ? 'atras' : 'frente');
+ $('#reg-abre').title = v ? 'Esconder o registro' : 'Mostrar o registro';
+}
+function aviso(txt, erro=false) {
+ const a = document.createElement('div'); a.className = 'g-aviso' + (erro ? ' erro' : ''); a.setAttribute('role','status');
+ a.innerHTML = ic(erro ? 'erro' : 'ok') + esc(txt) + (erro ? `<button class="g-icone mini" aria-label="Fechar">${ic('fechar')}</button>` : '');
+ $('#avisos').appendChild(a);
+ if (erro) a.querySelector('button').onclick = () => a.remove(); else setTimeout(() => a.remove(), 4000);
+}
+
+/* ---- operações simuladas */
+const espera = ms => new Promise(r => setTimeout(r, ms));
+async function passo(id, rotulo, linhas, ms=500) {
+ ocupado[id] = rotulo; render();
+ for (const [t, c] of linhas) { await espera(ms); log(id, t, c); }
+}
+const fim = id => { delete ocupado[id]; render(); };
+const P = id => PROGS.find(p => p.id === id);
+
+async function executar(a, id) {
+ const p = P(id); if (!p || !pode(p, a)) return;
+ const g = p.git;
+ if (a === 'pasta') { log(id, `explorer "${RAIZ + p.pasta}"`); aviso(`Pasta de ${p.nome} aberta.`); return; }
+ if (a === 'abrir') { log(id, `iniciar ${p.exe || p.abre}`, 'ok'); aviso(`${p.nome} aberto.`); return; }
+ abreRegistro(true); ultimo[id] = [];
+ if (a === 'verificar') {
+  await passo(id, 'Consultando o GitHub…', [['git fetch --prune', 'cmd'], [semRede ? 'Sem acesso ao GitHub agora: a situação abaixo usa a última consulta.' : `origin/${g.acompanha}: ${g.remoto[0]}`, semRede ? 'al' : '']]);
+  log(id, situacao(p).texto, {ok:'ok', alerta:'al', erro:'er', acento:''}[situacao(p).nivel]); fim(id); return;
+ }
+ if (a === 'atualizar') {
+  if (g.alterados || g.novos || g.frente) {
+   const ok = await confirmar(`Atualizar ${p.nome} do GitHub?`, `<p>Esta pasta tem ${esc(alteracoes(g))}${g.frente ? ` e ${g.frente} commit(s) que não estão no GitHub` : ''}.</p><p>${g.frente ? `Os commits ficam guardados na branch <b>backup/${dataHora()}</b>` : ''}${g.frente && (g.alterados || g.novos) ? ' e as' : (g.alterados || g.novos) ? 'As'  : ''}${g.alterados || g.novos ? ' alterações no <b>git stash</b>' : ''}; depois a pasta fica igual ao GitHub.</p>`, 'Guardar e atualizar');
+   if (!ok) { log(id, 'Atualização cancelada.', 'al'); return; }
+   await passo(id, 'Atualizando…', [['git fetch --prune', 'cmd'], ...(g.frente ? [[`git branch backup/${dataHora()}`, 'cmd']] : []), ...((g.alterados || g.novos) ? [['git stash push --include-untracked -m "Dock"', 'cmd']] : []), [`git reset --hard origin/${g.acompanha}`, 'cmd']]);
+   Object.assign(g, {alterados:0, novos:0, frente:0});
+  } else {
+   await passo(id, 'Atualizando…', [['git fetch --prune', 'cmd'], [`git merge --ff-only origin/${g.acompanha}`, 'cmd'], [`${g.atras || 0} commit(s) recebido(s).`, '']]);
+  }
+  if (g.atras) { g.local = g.remoto.slice(); g.atras = 0; if (p.exe) p.exeEmDia = false; }
+  log(id, 'Em dia com o GitHub.', 'ok'); fim(id); aviso(`${p.nome} atualizado.`); return;
+ }
+ if (a === 'enviar') {
+  if (g.atras) { log(id, 'O GitHub tem commits que esta pasta não tem: atualize antes de enviar.', 'er'); aviso('Atualize antes de enviar.', true); return; }
+  await passo(id, 'Enviando…', [[`git push origin ${g.ramo}`, 'cmd'], [`${g.frente} commit(s) enviado(s) para ${g.ramo}.`, '']], 600);
+  g.remoto = g.local.slice(); g.frente = 0; if (g.ramo !== g.acompanha) g.acompanha = g.ramo;
+  log(id, 'Em dia com o GitHub.', 'ok'); fim(id); aviso('Enviado ao GitHub.'); return;
+ }
+ if (a === 'gerar') {
+  const linhas = p.id === 'circuits'
+   ? [['npm install (package-lock mudou)', 'cmd'], ['vite build', 'cmd'], ['dist/index.html  412,8 kB', ''], ['exe\\gerar.ps1', 'cmd']]
+   : [['pyinstaller ' + p.nome + '.spec --noconfirm', 'cmd'], ['Analisando dependências…', ''], ['Montando ' + p.exe + '…', '']];
+  await passo(id, 'Gerando o executável…', linhas, 700);
+  const d = new Date(); p.exeData = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} ${hora().slice(0,5)}`; p.exeEmDia = true;
+  log(id, `${p.exe} gerado.`, 'ok'); fim(id); aviso(`${p.exe} gerado.`); return;
+ }
+}
+const dataHora = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${hora().replace(/:/g,'').slice(0,4)}`; };
+
+async function verificarTodos() {
+ const b = $('#verificar-todos'); b.disabled = true; abreRegistro(true);
+ log('', 'Verificando todos os repositórios…');
+ await Promise.all(PROGS.filter(p => p.git && !ocupado[p.id]).map(async (p, i) => { await espera(i * 150); await executar('verificar', p.id); }));
+ consultado = hora().slice(0,5); b.disabled = false; render();
+ aviso('Todos verificados.');
+}
+
+/* ---- diálogos e menu */
+function confirmar(titulo, html, rotulo) {
+ return new Promise(res => {
+  const v = document.createElement('div'); v.className = 'vela';
+  v.innerHTML = `<div class="dialogo" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><h2>${esc(titulo)}</h2><div class="corpo">${html}</div><div class="pe"><button class="g-botao" data-r="0">Cancelar</button><button class="g-botao primario" data-r="1">${esc(rotulo)}</button></div></div>`;
+  document.body.appendChild(v);
+  const fecha = r => { v.remove(); document.removeEventListener('keydown', k); res(r); };
+  const k = e => { if (e.key === 'Escape') fecha(false); };
+  document.addEventListener('keydown', k);
+  v.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) fecha(b.dataset.r === '1'); else if (e.target === v) fecha(false); });
+  v.querySelector('[data-r="1"]').focus();
+ });
+}
+function novoPrograma() {
+ const v = document.createElement('div'); v.className = 'vela';
+ v.innerHTML = `<form class="dialogo" role="dialog" aria-modal="true" aria-label="Adicionar programa"><h2>Adicionar programa</h2><div class="corpo">
+  <div class="duas"><label class="g-campo">Nome<input class="g-entrada" name="nome" required placeholder="Hermes"></label>
+  <label class="g-campo">Tipo<span class="g-sel"><select name="tipo"><option>Python</option><option>HTML</option><option>Vite · React</option><option>C#</option></select>${ic('seta')}</span></label></div>
+  <label class="g-campo">Pasta em Scripts<input class="g-entrada" name="pasta" required placeholder="substation_hermes"></label>
+  <div class="duas"><label class="g-campo">Abre com<input class="g-entrada" name="abre" placeholder="Hermes.exe ou app.py"></label>
+  <label class="g-campo">Executável gerado<input class="g-entrada" name="exe" placeholder="Hermes.exe (opcional)"></label></div>
+  <label class="g-chave-linha"><input type="checkbox" class="g-chave" name="git" checked>Acompanhar o repositório do GitHub</label>
+ </div><div class="pe"><button type="button" class="g-botao" data-r="0">Cancelar</button><button class="g-botao primario">Adicionar</button></div></form>`;
+ document.body.appendChild(v);
+ const f = v.querySelector('form'); f.nome.focus();
+ const fecha = () => v.remove();
+ v.addEventListener('click', e => { if (e.target.closest('[data-r]') || e.target === v) fecha(); });
+ f.addEventListener('keydown', e => { if (e.key === 'Escape') fecha(); });
+ f.onsubmit = e => {
+  e.preventDefault();
+  const nome = f.nome.value.trim(), id = nome.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'') || 'novo' + PROGS.length;
+  PROGS.push({id, nome, tipo:f.tipo.value, desc:'Programa adicionado agora; a situação aparece depois de verificar.', pasta:f.pasta.value.trim(), exe:f.exe.value.trim() || null, abre:f.abre.value.trim() || f.exe.value.trim() || 'app.py', fontes:'src', exeData:null, exeEmDia:false,
+   git: f.git.checked ? {ramo:'main', acompanha:'main', frente:0, atras:0, alterados:0, novos:0, semRemoto:true, local:['—','sem commits lidos',''], remoto:['—','não consultado','']} : null});
+  fecha(); render(); aviso(`${nome} adicionado.`);
+ };
+}
+const TEMAS = [['grafite-light','Grafite Light'],['cobalto-light','Cobalto Light'],['petroleo-light','Petróleo Light'],['ameixa-light','Ameixa Light']];
+function menu(btn) {
+ const r = btn.getBoundingClientRect(), atual = document.documentElement.dataset.theme;
+ const cam = document.createElement('div'); cam.className = 'camada';
+ const m = document.createElement('div'); m.className = 'g-menu pop'; m.style.top = (r.bottom + 6) + 'px'; m.style.right = (innerWidth - r.right) + 'px'; m.style.width = '300px';
+ m.innerHTML = `<div class="g-menu-grupo">Dock</div>
+  <button data-m="novo">Adicionar programa<kbd>Ctrl N</kbd></button>
+  <button data-m="vista">${vista === 'grade' ? 'Ver em lista' : 'Ver em grade'}<kbd>Ctrl L</kbd></button>
+  <button data-m="rede">${semRede ? 'Simular com acesso ao GitHub' : 'Simular sem acesso ao GitHub'}</button>
+  <div class="g-menu-grupo">Tema</div>
+  <div class="g-temas">${TEMAS.map(([id, n]) => `<button class="g-tema" data-tema="${id}" data-theme="${id}" aria-checked="${id === atual}"><span class="g-tema-amostra"></span>${n}</button>`).join('')}</div>`;
+ btn.classList.add('aberto');
+ const fecha = () => { cam.remove(); m.remove(); btn.classList.remove('aberto'); };
+ cam.onclick = fecha;
+ m.onclick = e => {
+  const t = e.target.closest('[data-tema]'), b = e.target.closest('[data-m]');
+  if (t) { document.documentElement.dataset.theme = t.dataset.tema; try { localStorage.setItem('dock-tema', t.dataset.tema); } catch (_) {} }
+  if (b) { const k = b.dataset.m; if (k === 'novo') novoPrograma(); if (k === 'vista') { vista = vista === 'grade' ? 'lista' : 'grade'; render(); } if (k === 'rede') { semRede = !semRede; $('#cab-aviso').hidden = !semRede; $('#cab-aviso').textContent = 'Sem acesso ao GitHub'; render(); } }
+  fecha();
+ };
+ document.body.append(cam, m);
+}
+
+/* ---- ligações */
+document.querySelectorAll('[data-ic]').forEach(s => s.outerHTML = ic(s.dataset.ic));
+try { const t = localStorage.getItem('dock-tema'); if (t) document.documentElement.dataset.theme = t; } catch (_) {}
+try { const v = localStorage.getItem('dock-vista'); if (v) vista = v; } catch (_) {}
+const poeVista = v => { vista = v; try { localStorage.setItem('dock-vista', v); } catch (_) {} render(); };
+$('#v-grade').onclick = () => poeVista('grade');
+$('#v-lista').onclick = () => poeVista('lista');
+$('#busca').oninput = render;
+$('#verificar-todos').onclick = verificarTodos;
+$('#bt-menu').onclick = e => menu(e.currentTarget);
+$('#reg-abre').onclick = () => abreRegistro($('#registro').classList.contains('fechado'));
+$('#bt-reg').onclick = () => abreRegistro($('#registro').classList.contains('fechado'));
+$('#reg-limpar').onclick = () => { $('#reg').innerHTML = ''; regN = 0; $('#reg-cont').textContent = '0'; };
+$('#conteudo').addEventListener('click', e => {
+ const a = e.target.closest('[data-acao]'); if (a) { e.stopPropagation(); executar(a.dataset.acao, a.dataset.id); return; }
+ const x = e.target.closest('[data-abre]'); if (x) { aberta = aberta === x.dataset.abre ? null : x.dataset.abre; render(); return; }
+ if (e.target.closest('#bt-novo')) { novoPrograma(); return; }
+ const b = e.target.closest('[data-abrir]'); if (b) executar('abrir', b.dataset.abrir);
+});
+$('#conteudo').addEventListener('keydown', e => { const b = e.target.closest('[data-abrir]'); if (b && (e.key === 'Enter' || e.key === ' ') && e.target === b) { e.preventDefault(); executar('abrir', b.dataset.abrir); } });
+document.addEventListener('keydown', e => {
+ if (!e.ctrlKey || document.querySelector('.vela')) return;
+ const k = e.key.toLowerCase();
+ if (k === 'k') { e.preventDefault(); $('#busca').focus(); }
+ if (k === 'l') { e.preventDefault(); poeVista(vista === 'grade' ? 'lista' : 'grade'); }
+ if (k === 'n') { e.preventDefault(); novoPrograma(); }
+});
+render();
+log('', 'Dock aberto. Situação lida da última consulta ao GitHub (09:41).');
+</script>
+</body>
+</html>

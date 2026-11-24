@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="grafite-light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dock de programas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Desenho da tela do Dock (C# WinForms). Duas vistas: expandida (janela) e compacta (janela pequena sempre por cima). */
+:root{color-scheme:light;--font-sans:Inter,"Segoe UI",system-ui,Helvetica,Arial,sans-serif;--sombra-flutuante:0 1px 2px rgba(17,24,39,0.06),0 4px 14px rgba(17,24,39,0.08);--raio-miolo:2px;--raio-p:4px;--raio:6px}
+:root{--fundo:#f5f6f8;--superficie:#ffffff;--superficie-2:#f0f2f5;--realce:#f7f8fa;--borda:#e2e5ea;--borda-forte:#cdd2d9;--texto-1:#111827;--texto-2:#414b5a;--texto-3:#5f6875;--texto-4:#9ca3af;--acento:#2457d6;--acento-hover:#1d47b3;--acento-fundo:#e8eefc;--ok:#1b7a43;--ok-fundo:#e6f4ec;--alerta:#93600a;--alerta-fundo:#fbf1dc;--erro:#bc2c2a;--erro-fundo:#fbe7e6;--cab:#222b3a;--cab-borda:#161d29;--cab-borda-forte:#6b7689;--cab-realce:#354052;--cab-texto-1:#ffffff;--cab-texto-2:#d7dce5;--cab-texto-3:#bcc4d1;--cab-texto-4:#6f7a8c;--cab-marca:#ffffff;--cab-sobre-marca:#222b3a;--cab-acao:#ffffff;--cab-acao-hover:#e8eefc;--cab-acao-texto:#1d47b3;--cab-alerta:#ffd27a;--cab-erro:#ffd0cc;--mesa:#f1f0f0}
+:root[data-theme="cobalto-light"]{--fundo:#f3f5fa;--superficie-2:#edf0f7;--realce:#f6f8fc;--borda:#dfe3ee;--borda-forte:#c7cede;--texto-1:#0f1b33;--texto-2:#3b4660;--texto-3:#5a6580;--texto-4:#9aa3b8;--acento:#1f4fd0;--acento-hover:#173ea8;--acento-fundo:#e6ecfd;--cab:#1b47b8;--cab-borda:#163a99;--cab-borda-forte:#6f8fe0;--cab-realce:#2a54c0;--cab-texto-2:#dbe4fb;--cab-texto-3:#d3ddfa;--cab-texto-4:#7f97dc;--cab-sobre-marca:#1b47b8;--cab-acao-hover:#e6ecfd;--cab-acao-texto:#173ea8}
+:root[data-theme="petroleo-light"]{--fundo:#f3f6f5;--superficie-2:#ebf0ef;--realce:#f5f8f7;--borda:#dde4e2;--borda-forte:#c4cfcc;--texto-1:#10201f;--texto-2:#3a4a48;--texto-3:#566664;--texto-4:#9aa8a5;--acento:#0b6b76;--acento-hover:#08545d;--acento-fundo:#e0f1f2;--cab:#0d4a52;--cab-borda:#093a41;--cab-borda-forte:#5f979e;--cab-realce:#1c5f68;--cab-texto-2:#d3e8ea;--cab-texto-3:#b7d5d8;--cab-texto-4:#6b9ba1;--cab-sobre-marca:#0d4a52;--cab-acao-hover:#e0f1f2;--cab-acao-texto:#08545d}
+:root[data-theme="ameixa-light"]{--fundo:#f7f5f2;--superficie-2:#f1eeea;--realce:#faf8f6;--borda:#e6e1da;--borda-forte:#d3ccc2;--texto-1:#221a1f;--texto-2:#4b4247;--texto-3:#685e63;--texto-4:#a89fa2;--acento:#7139b8;--acento-hover:#5b2c97;--acento-fundo:#f0e8fb;--cab:#4a235f;--cab-borda:#3a1a4c;--cab-borda-forte:#9a7bae;--cab-realce:#5e3574;--cab-texto-2:#e6dbee;--cab-texto-3:#d1c0de;--cab-texto-4:#9479a6;--cab-sobre-marca:#4a235f;--cab-acao-hover:#f0e8fb;--cab-acao-texto:#5b2c97}
+
+/* ==========================================================================
+   Grafite — peças da interface. Só var(--…) de tokens.css; nenhuma cor solta,
+   fora o branco do texto sobre acento e do botão da chave (iguais em todos os temas).
+   Prefixo g-. Resposta ao mouse em 100 ms; nada muda de tamanho nem de lugar.
+   ========================================================================== */
+.g-app, .g-app button, .g-app input, .g-app select, .g-app textarea, .g-app kbd { font-family: var(--font-sans); }
+.g-app { font-size: 13px; line-height: 20px; color: var(--texto-1); background: var(--fundo); font-feature-settings: 'cv11' 1; }
+.g-app *, .g-app *::before, .g-app *::after { box-sizing: border-box; }
+.g-app button { cursor: pointer; transition: background-color .1s, border-color .1s, color .1s, box-shadow .1s; }
+.g-app button:disabled { cursor: default; }
+.g-app :focus-visible { outline: none; box-shadow: 0 0 0 3px var(--acento-fundo), 0 0 0 1px var(--acento); }
+.g-num-t { font-variant-numeric: tabular-nums; }
+
+/* ícones: traço 1,5 numa grade de 16 */
+.g-ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- cabeçalho (52 px) */
+.g-cab { display: flex; align-items: center; gap: 14px; height: 52px; padding: 0 12px 0 16px; white-space: nowrap; background: var(--cab); border-bottom: 1px solid var(--cab-borda); color: var(--cab-texto-2); min-width: 0; }
+.g-marca { display: flex; align-items: center; gap: 9px; font-size: 15px; line-height: 20px; font-weight: 700; letter-spacing: -0.01em; color: var(--cab-texto-1); user-select: none; }
+.g-logo { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--raio); background: var(--cab-marca); color: var(--cab-sobre-marca); flex: none; }
+.g-logo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.g-div { width: 1px; height: 22px; background: var(--cab-borda-forte); flex: none; }
+.g-doc { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.g-doc-nome { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--cab-texto-1); overflow: hidden; text-overflow: ellipsis; }
+.g-doc-meta { font-size: 12px; line-height: 16px; color: var(--cab-texto-3); overflow: hidden; text-overflow: ellipsis; }
+.g-etapas { display: flex; align-self: stretch; margin-left: 8px; }
+.g-etapas button { position: relative; display: flex; align-items: center; gap: 7px; height: 100%; padding: 0 12px; border: 0; background: none; color: var(--cab-texto-3); font-size: 13px; font-weight: 500; }
+.g-etapas button:hover { color: var(--cab-texto-1); }
+.g-etapas button.ativa { color: var(--cab-texto-1); font-weight: 600; }
+.g-etapas button.ativa::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--cab-marca); }
+.g-passo { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--cab-realce); color: var(--cab-texto-3); font-size: 11px; font-weight: 600; }
+.g-etapas button.ativa .g-passo { background: var(--cab-marca); color: var(--cab-sobre-marca); }
+.g-cab-fim { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.g-cab-acao { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; margin-right: 6px; border: 1px solid var(--cab-acao); border-radius: var(--raio-p); background: var(--cab-acao); color: var(--cab-acao-texto); font-size: 13px; font-weight: 600; }
+.g-cab-acao:hover:not(:disabled) { background: var(--cab-acao-hover); border-color: var(--cab-acao-hover); }
+.g-cab-acao .g-cont { background: var(--cab-acao-hover); color: var(--cab-acao-texto); }
+.g-cab .g-icone { color: var(--cab-texto-2); }
+.g-cab .g-icone:hover:not(:disabled), .g-cab .g-icone.aberto { background: var(--cab-realce); color: var(--cab-texto-1); }
+.g-cab .g-icone:disabled { color: var(--cab-texto-4); }
+.g-sujo::after { content: ''; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--cab-alerta); box-shadow: 0 0 0 2px var(--cab); }
+.g-cab-aviso { font-size: 12px; color: var(--cab-erro); }
+
+/* ---------- botões */
+.g-botao { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--superficie); color: var(--texto-1); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.g-botao:hover:not(:disabled) { background: var(--superficie-2); border-color: var(--texto-4); }
+.g-botao.ativa { background: var(--acento-fundo); border-color: var(--acento); color: var(--acento); }
+.g-botao.primario { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
+.g-botao.primario:hover:not(:disabled) { background: var(--acento-hover); border-color: var(--acento-hover); }
+.g-botao.fantasma { border-color: transparent; background: none; color: var(--texto-2); }
+.g-botao.fantasma:hover:not(:disabled) { background: var(--superficie-2); border-color: transparent; color: var(--texto-1); }
+.g-botao.destrutivo { color: var(--erro); }
+.g-botao.destrutivo:hover:not(:disabled) { background: var(--erro-fundo); border-color: var(--erro); }
+.g-botao.compacto { height: 26px; padding: 0 8px; font-size: 12px; }
+.g-botao.mini { height: 22px; padding: 0 6px; font-size: 11px; }
+.g-botao.grande { height: 34px; padding: 0 14px; font-size: 13px; }
+.g-botao:disabled { opacity: .5; }
+.g-botao .g-ic { width: 14px; height: 14px; }
+.g-botao.grande .g-ic { width: 16px; height: 16px; }
+
+.g-icone { position: relative; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: var(--raio-p); background: none; color: var(--texto-2); flex: none; }
+.g-icone:hover:not(:disabled), .g-icone.aberto { background: var(--superficie-2); color: var(--texto-1); }
+.g-icone.ativa { background: var(--acento-fundo); color: var(--acento); }
+.g-icone:disabled { color: var(--texto-4); }
+.g-icone.p { width: 30px; height: 30px; }
+.g-icone.mini { width: 22px; height: 22px; }
+.g-icone.mini .g-ic { width: 14px; height: 14px; }
+
+/* ---------- segmentado */
+.g-seg { display: inline-flex; gap: 2px; padding: 2px; background: var(--superficie-2); border-radius: var(--raio-p); }
+.g-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 26px; padding: 0 10px; border: 0; border-radius: var(--raio-miolo); background: none; color: var(--texto-3); font-size: 12px; font-weight: 500; }
+.g-seg button:hover:not(:disabled):not(.ativa) { color: var(--texto-1); }
+.g-seg button.ativa { background: var(--superficie); color: var(--texto-1); font-weight: 600; box-shadow: inset 0 0 0 1px var(--borda-forte); }
+.g-seg button:disabled { color: var(--texto-4); }
+.g-seg .g-ic { width: 14px; height: 14px; }
+
+/* ---------- campos */
+.g-campo { display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--texto-3); }
+.g-entrada, .g-num, .g-sel { display: flex; align-items: center; height: 30px; padding: 0 8px; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--superficie); color: var(--texto-1); font-size: 13px; font-weight: 400; }
+.g-entrada { width: 100%; outline: none; }
+.g-entrada::placeholder { color: var(--texto-3); }
+.g-num input, .g-sel select { flex: 1; min-width: 0; height: 26px; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; }
+.g-num input { text-align: right; font-variant-numeric: tabular-nums; }
+.g-num em { margin-left: 4px; font-style: normal; font-size: 11px; color: var(--texto-3); }
+.g-sel { position: relative; padding-right: 26px; }
+.g-sel select { appearance: none; cursor: pointer; }
+.g-sel .g-ic { position: absolute; right: 7px; color: var(--texto-3); pointer-events: none; }
+.g-entrada:focus, .g-num:focus-within, .g-sel:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-fundo); }
+.g-calc { display: flex; align-items: center; justify-content: flex-end; height: 30px; padding: 0 8px; border-radius: var(--raio-p); background: var(--superficie-2); color: var(--texto-1); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.g-calc em { margin-left: 4px; font-style: normal; font-size: 11px; color: var(--texto-3); }
+.g-busca { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--superficie); color: var(--texto-3); }
+.g-busca:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-fundo); }
+.g-busca input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--texto-1); font: inherit; font-size: 13px; }
+.g-busca kbd { font-size: 11px; color: var(--texto-3); }
+
+/* ---------- chave */
+.g-chave { appearance: none; position: relative; width: 32px; height: 18px; margin: 0; border: 0; border-radius: 999px; background: var(--borda-forte); cursor: pointer; transition: background-color .15s; flex: none; }
+.g-chave::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: transform .15s; }
+.g-chave:checked { background: var(--acento); }
+.g-chave:checked::after { transform: translateX(14px); }
+.g-chave:disabled { opacity: .5; cursor: default; }
+.g-chave-linha { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--texto-1); }
+
+/* ---------- contador, selo, severidade */
+.g-cont { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding: 0 6px; border-radius: var(--raio-p); background: var(--superficie-2); color: var(--texto-3); font-size: 11px; line-height: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.g-cont.erro { background: var(--erro-fundo); color: var(--erro); }
+.g-cont.alerta { background: var(--alerta-fundo); color: var(--alerta); }
+.g-selo { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: var(--raio-p); font-size: 11px; line-height: 14px; font-weight: 600; white-space: nowrap; background: var(--superficie-2); color: var(--texto-2); }
+.g-selo .g-ic { width: 12px; height: 12px; stroke-width: 1.8; }
+.g-selo.ok { background: var(--ok-fundo); color: var(--ok); }
+.g-selo.alerta { background: var(--alerta-fundo); color: var(--alerta); }
+.g-selo.erro { background: var(--erro-fundo); color: var(--erro); }
+.g-selo.acento { background: var(--acento-fundo); color: var(--acento); }
+.g-sev { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.g-sev .g-ic { width: 15px; height: 15px; }
+.g-sev.ok { color: var(--ok); }
+.g-sev.alerta { color: var(--alerta); }
+.g-sev.erro { color: var(--erro); }
+.g-sev.acento { color: var(--acento); }
+.g-sev.neutro { color: var(--texto-3); }
+
+/* ---------- cartão */
+.g-cartao { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+.g-cartao-topo { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--borda); }
+.g-cartao-topo h3 { margin: 0; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--texto-1); }
+.g-cartao-topo .g-fim { margin-left: auto; display: flex; gap: 8px; }
+.g-cartao-corpo { padding: 12px; }
+
+/* ---------- topo de página */
+.g-topo { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 16px 20px 12px; }
+.g-topo h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; color: var(--texto-1); }
+.g-topo .g-topo-meta { min-width: 0; font-size: 12px; line-height: 16px; color: var(--texto-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-topo .g-fim { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+
+/* ---------- tabela */
+.g-tabela-caixa { overflow: auto; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); }
+.g-tabela { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--superficie); }
+.g-tabela th { position: sticky; top: 0; z-index: 1; height: 28px; padding: 0 8px; background: var(--superficie-2); border-bottom: 1px solid var(--borda-forte); text-align: left; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--texto-2); white-space: nowrap; }
+.g-tabela td { height: 30px; padding: 0 8px; border-bottom: 1px solid var(--borda); white-space: nowrap; color: var(--texto-1); }
+.g-tabela tbody tr:last-child td { border-bottom: 0; }
+.g-tabela :is(th, td):first-child { padding-left: 12px; }
+.g-tabela :is(th, td):last-child { padding-right: 12px; }
+.g-tabela .d { text-align: right; font-variant-numeric: tabular-nums; }
+.g-tabela .n { width: 44px; padding: 0 !important; text-align: center; font-variant-numeric: tabular-nums; }
+.g-tabela td.n { background: var(--realce); color: var(--texto-3); }
+.g-tabela tr.sel td.n { background: var(--acento-fundo); color: var(--acento); font-weight: 600; }
+.g-tabela .fraco { color: var(--texto-3); }
+.g-tabela tbody tr:hover td { background: var(--realce); }
+.g-tabela tr.sel td { background: var(--acento-fundo); }
+.g-tabela.compacta td { height: 26px; }
+.g-tabela .g-acoes-linha { display: flex; gap: 4px; justify-content: flex-end; }
+
+/* ---------- abas (dentro de painel) */
+.g-abas { display: flex; align-items: center; padding: 0 8px 0 10px; border-bottom: 1px solid var(--borda); background: var(--superficie); }
+.g-abas button { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border: 0; background: none; color: var(--texto-3); font-size: 13px; font-weight: 500; }
+.g-abas button:hover { color: var(--texto-1); }
+.g-abas button.ativa { color: var(--texto-1); font-weight: 600; }
+.g-abas button.ativa::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--texto-1); }
+
+/* ---------- o que flutua */
+.g-flutua { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra-flutuante); color: var(--texto-2); }
+.g-flutua .g-icone .g-ic { width: 19px; height: 19px; stroke-width: 1.4; }
+.g-flutua-div { width: 1px; height: 18px; margin: 0 3px; background: var(--borda); }
+
+/* ---------- menu */
+.g-menu { min-width: 260px; padding: 6px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra-flutuante); }
+.g-menu-grupo { padding: 8px 10px 4px; font-size: 11px; line-height: 14px; font-weight: 600; color: var(--texto-3); }
+.g-menu-grupo:not(:first-child) { margin-top: 4px; border-top: 1px solid var(--borda); padding-top: 10px; }
+.g-menu button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 24px; min-height: 32px; padding: 6px 10px; border: 0; border-radius: var(--raio-p); background: none; color: var(--texto-1); font-size: 13px; text-align: left; }
+.g-menu button:hover:not(:disabled) { background: var(--superficie-2); }
+.g-menu button.destrutivo { color: var(--erro); }
+.g-menu kbd { font-size: 12px; color: var(--texto-3); }
+.g-temas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 2px 4px 4px; }
+.g-menu .g-tema { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 5px; padding: 6px; color: var(--texto-2); font-size: 11px; line-height: 13px; text-align: center; }
+.g-tema-amostra { position: relative; display: block; height: 30px; overflow: hidden; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--fundo); }
+.g-tema-amostra::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 9px; background: var(--cab); }
+.g-tema-amostra::after { content: ''; position: absolute; left: 5px; bottom: 5px; width: 16px; height: 6px; border-radius: var(--raio-miolo); background: var(--acento); }
+.g-tema[aria-checked='true'] { color: var(--texto-1); }
+.g-tema[aria-checked='true'] .g-tema-amostra { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--acento); }
+
+/* ---------- estado vazio */
+.g-vazio { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 24px; text-align: center; }
+.g-vazio h2 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--texto-1); }
+.g-vazio p { margin: 0 0 8px; max-width: 360px; font-size: 13px; color: var(--texto-3); }
+
+/* ---------- barra de status (26 px) */
+.g-status { display: flex; align-items: center; gap: 16px; height: 26px; padding: 0 12px; background: var(--superficie); border-top: 1px solid var(--borda); font-size: 11px; line-height: 14px; font-weight: 500; color: var(--texto-3); white-space: nowrap; }
+.g-status .g-fim { margin-left: auto; display: flex; gap: 16px; }
+.g-status b { font-weight: 600; color: var(--texto-2); }
+
+/* ---------- aviso */
+.g-aviso { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra-flutuante); font-size: 13px; color: var(--texto-1); }
+.g-aviso .g-ic { color: var(--ok); }
+.g-aviso.erro .g-ic { color: var(--erro); }
+
+/* ---------- linha de repositório (padrão do Painel) */
+.g-repo { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 6px 0; margin: 0; font-size: 13px; line-height: 20px; text-align: left; }
+.g-repo dt { padding-right: 8px; font-size: 12px; font-weight: 400; color: var(--texto-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-repo dd { margin: 0; color: var(--texto-1); min-width: 0; }
+.g-repo .forte { font-weight: 600; }
+
+
+/* ---------- rodapé de diálogo: ações à direita, a principal por último */
+.g-pe { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--borda); background: var(--realce); }
+.g-pe-nota { margin-right: auto; font-size: 11px; color: var(--texto-3); }
+
+/* ==========================================================================
+   Paleta de propriedades: a gramática das faixas da direita (paleta.tsx do Circuits).
+   Seção recolhível · linha = rótulo de 112 px + um box de 26 px · 6 px entre linhas.
+   ========================================================================== */
+.g-paleta { display: flex; flex-direction: column; min-height: 0; background: var(--superficie); }
+.g-paleta-corpo { flex: 1; min-height: 0; overflow: auto; }
+.g-objeto { display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 16px; border-bottom: 1px solid var(--borda); }
+.g-objeto-ic { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: var(--raio); background: var(--superficie-2); color: var(--texto-1); }
+.g-objeto-ic .g-ic { width: 22px; height: 22px; }
+.g-objeto > div { min-width: 0; }
+.g-objeto b { display: block; overflow: hidden; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--texto-1); white-space: nowrap; text-overflow: ellipsis; }
+.g-objeto small { display: block; font-size: 12px; line-height: 16px; color: var(--texto-3); }
+.g-objeto-acoes { display: flex; align-items: center; gap: 2px; margin-left: auto; flex: none; }
+
+.g-sec { padding: 6px 12px 12px; border-bottom: 1px solid var(--borda); }
+.g-sec.fechada { padding-bottom: 6px; }
+.g-sec-cab { display: flex; align-items: center; gap: 6px; width: 100%; height: 26px; padding: 0; border: 0; background: none; color: var(--texto-2); font-size: 12px; text-align: left; }
+.g-sec-cab b { font-weight: 600; color: var(--texto-1); transition: color .1s; }
+.g-sec-cab:hover b { color: var(--acento); }
+.g-sec-cab > .g-ic { width: 12px; height: 12px; color: var(--texto-3); transition: transform .12s; }
+.g-sec.fechada .g-sec-cab > .g-ic { transform: rotate(-90deg); }
+.g-sec-extra { display: inline-flex; align-items: center; margin-left: auto; font-weight: 400; color: var(--texto-3); }
+.g-sec-grade { display: grid; gap: 6px; margin-top: 6px; }
+.g-sec.fechada .g-sec-grade { display: none; }
+
+.g-linha { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; min-height: 26px; }
+.g-linha.cheia { grid-template-columns: minmax(0, 1fr); }
+.g-linha.alta { align-items: start; }
+.g-linha.alta .g-rot { line-height: 26px; }
+.g-rot { padding-right: 8px; overflow: hidden; font-size: 12px; color: var(--texto-3); white-space: nowrap; text-overflow: ellipsis; }
+
+.g-box { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; height: 26px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--raio-miolo); font-size: 12px; color: var(--texto-1); font-variant-numeric: tabular-nums; }
+.g-box em { flex: none; font-style: normal; font-size: 11px; color: var(--texto-3); }
+.g-box :is(input, select) { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; }
+.g-box select { appearance: none; cursor: pointer; }
+.g-box.ed { background: var(--superficie); border-color: var(--borda-forte); }
+.g-box.ed:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-fundo); }
+.g-box.num input { text-align: right; }
+.g-box.sel { padding-right: 4px; }
+.g-box.sel > .g-ic { width: 14px; height: 14px; color: var(--texto-3); pointer-events: none; }
+.g-box.her :is(input, select), .g-box.her input::placeholder { color: var(--texto-3); }
+.g-box.erro :is(input, select) { color: var(--erro); }
+.g-auto { flex: none; padding: 0 4px; border-radius: var(--raio-miolo); background: var(--superficie-2); font-style: normal; font-size: 11px; line-height: 16px; color: var(--texto-3); }
+.g-box.calc { background: var(--superficie-2); }
+.g-box.calc > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.g-box.med b { font-weight: 600; }
+.g-box.med.ok b { color: var(--ok); }
+.g-box.med.alerta b { color: var(--alerta); }
+.g-box.med.erro b { color: var(--erro); }
+.g-box.msg { height: auto; min-height: 26px; padding-top: 4px; padding-bottom: 4px; background: var(--superficie-2); line-height: 16px; }
+.g-box.msg.erro { color: var(--erro); }
+.g-box > .g-acao { flex: none; height: 22px; margin-right: -4px; padding: 0 8px; border: 0; border-radius: var(--raio-miolo); background: var(--acento); color: #fff; font-size: 12px; font-weight: 600; }
+.g-box > .g-acao:hover { background: var(--acento-hover); }
+.g-box.seg { gap: 2px; padding: 2px; background: var(--superficie-2); }
+.g-box.seg button { display: flex; flex: 1; align-items: center; justify-content: center; gap: 4px; height: 22px; padding: 0; border: 0; border-radius: var(--raio-miolo); background: none; color: var(--texto-2); font-size: 12px; }
+.g-box.seg button.ativa { background: var(--superficie); color: var(--texto-1); box-shadow: 0 0 0 1px var(--borda-forte); }
+.g-box.chave { padding-left: 0; }
+.g-box .g-chave { flex: none; width: 32px; height: 18px; }
+.g-mais { display: flex; align-items: center; justify-content: center; width: 100%; height: 26px; border: 1px dashed var(--borda-forte); border-radius: var(--raio-miolo); background: none; color: var(--texto-2); font-size: 12px; }
+.g-mais:hover:not(:disabled) { border-color: var(--acento); color: var(--acento); }
+.g-lista { border: 1px solid var(--borda); border-radius: var(--raio-miolo); background: var(--superficie); }
+.g-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 84px; gap: 8px; align-items: center; height: 26px; padding: 0 8px; border-top: 1px solid var(--borda); font-size: 12px; color: var(--texto-1); }
+.g-item:first-child { border-top: 0; }
+.g-item > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.g-item .f { font-weight: 600; }
+.g-item .d { text-align: right; font-variant-numeric: tabular-nums; }
+.g-item.fraco { color: var(--texto-3); }
+.g-item.clicavel { cursor: pointer; }
+.g-item.clicavel:hover { background: var(--realce); }
+.g-item.div { display: block; height: 22px; background: var(--superficie-2); font-size: 11px; font-weight: 600; line-height: 22px; color: var(--texto-3); }
+.g-box.fichas { flex-wrap: wrap; gap: 2px; height: auto; min-height: 26px; padding: 2px; }
+.g-ficha { display: inline-flex; align-items: center; gap: 2px; height: 22px; padding: 0 2px 0 6px; border: 1px solid var(--borda-forte); border-radius: var(--raio-miolo); background: var(--superficie); font-size: 12px; font-weight: 500; }
+.g-ficha button { height: 100%; padding: 0 4px; border: 0; background: none; color: var(--texto-3); }
+.g-ficha:hover { border-color: var(--acento); }
+.g-ficha button:hover { color: var(--acento); }
+
+.g-cab-acao:disabled{opacity:.6}
+
+
+html,body{margin:0;height:100%}
+body{background:var(--fundo)}
+.janela{display:flex;flex-direction:column;height:100vh;min-height:520px}
+.miolo{flex:1;min-height:0;overflow:auto}
+body.compacto .janela{display:none}
+body:not(.compacto) .mesa{display:none}
+
+/* ---- logo dos programas */
+.prog-logo{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:var(--raio);background:var(--cab);color:var(--cab-texto-1);flex:none}
+.prog-logo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.prog-logo.fora{background:var(--superficie-2);color:var(--texto-2);box-shadow:inset 0 0 0 1px var(--borda-forte)}
+/* marca de estado no canto do logo: só aparece quando algo pede ação */
+.marca{position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 2px var(--superficie);color:#fff}
+.marca .g-ic{width:10px;height:10px;stroke-width:2.4}
+.marca.alerta{background:var(--alerta)}.marca.erro{background:var(--erro)}.marca.acento{background:var(--acento)}
+.marca.ocupado{background:var(--superficie);color:var(--texto-2);box-shadow:0 0 0 2px var(--superficie),inset 0 0 0 1px var(--borda-forte)}
+
+/* ---- vista expandida: cartões */
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(256px,1fr));gap:12px;padding:0 20px 20px}
+.bloco{display:flex;flex-direction:column;gap:12px;min-height:196px;padding:14px 10px 12px 14px;background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio);cursor:pointer;transition:border-color .1s,background-color .1s}
+.bloco:hover{border-color:var(--borda-forte)}
+.bloco:focus-visible{outline:none;box-shadow:0 0 0 3px var(--acento-fundo),0 0 0 1px var(--acento)}
+.bloco-topo{display:flex;align-items:center;gap:12px;min-width:0}
+.bloco-topo>div{min-width:0;flex:1}
+.bloco h3{margin:0;font-size:15px;line-height:20px;font-weight:600;color:var(--texto-1)}
+.bloco .sub{display:block;font-size:11px;line-height:14px;font-weight:500;color:var(--texto-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bloco p{margin:0;padding-right:4px;font-size:12px;line-height:16px;color:var(--texto-3);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.estados{display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 8px;margin:0;padding:8px 10px;border-radius:var(--raio-p);background:var(--realce);font-size:12px;line-height:18px}
+.estados dt{color:var(--texto-3)}
+.estados dd{margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.estados .g-sev{gap:5px;font-size:12px}.estados .g-sev .g-ic{width:13px;height:13px}
+.bloco-pe{display:flex;align-items:center;gap:6px;margin-top:auto;padding-right:4px}
+.bloco-pe .g-botao:last-child{margin-left:auto}
+.g-botao.sugerida{background:var(--acento-fundo);border-color:var(--acento);color:var(--acento);font-weight:600}
+.g-botao.sugerida:hover:not(:disabled){background:var(--acento-fundo);border-color:var(--acento-hover);color:var(--acento-hover)}
+.novo{align-items:center;justify-content:center;gap:6px;border-style:dashed;border-color:var(--borda-forte);background:none;color:var(--texto-3);font:inherit}
+.novo:hover{color:var(--texto-1);background:var(--superficie)}
+.novo .g-ic{width:20px;height:20px}
+.novo span{font-size:13px;font-weight:500}
+
+/* ---- registro (embaixo, abre sozinho durante uma operação) */
+.registro{flex:none;border-top:1px solid var(--borda);background:var(--superficie)}
+.registro .g-abas{border-bottom:0}
+.registro.aberto .g-abas{border-bottom:1px solid var(--borda)}
+.registro .g-abas .g-fim{margin-left:auto;display:flex;gap:2px}
+.registro pre{display:none;margin:0;height:140px;overflow:auto;padding:8px 16px;font:12px/18px Consolas,"Cascadia Mono",monospace;color:var(--texto-2);white-space:pre-wrap}
+.registro.aberto pre{display:block}
+.registro .abre .g-ic{transition:transform .12s}
+.registro.aberto .abre .g-ic{transform:rotate(180deg)}
+pre .t{color:var(--texto-4)}pre .p{color:var(--texto-3)}pre .ok{color:var(--ok)}pre .al{color:var(--alerta)}pre .er{color:var(--erro)}pre .cmd{color:var(--texto-1);font-weight:600}
+
+/* ---- vista compacta: uma janela pequena, sempre por cima, no canto da área de trabalho */
+.mesa{position:fixed;inset:0;background:var(--mesa);background-image:radial-gradient(var(--borda) 1px,transparent 1px);background-size:20px 20px}
+.mesa-rot{position:absolute;left:16px;bottom:12px;font-size:11px;color:var(--texto-4)}
+.telinha{position:absolute;right:24px;bottom:24px;display:flex;flex-direction:column;width:380px;max-height:calc(100% - 48px);overflow:hidden;background:var(--superficie);border:1px solid var(--borda-forte);border-radius:var(--raio);box-shadow:var(--sombra-flutuante)}
+.telinha .g-cab{height:40px;gap:8px;padding:0 4px 0 10px;cursor:grab}
+.telinha .g-marca{font-size:13px;gap:7px}
+.telinha .g-logo{width:22px;height:22px;border-radius:var(--raio-p)}.telinha .g-logo svg{width:14px;height:14px}
+.telinha .g-cab .g-icone{width:30px;height:30px}
+.telinha .g-cab .meta{font-size:12px;color:var(--cab-texto-3)}
+.t-lista{flex:1;min-height:0;overflow:auto;padding:4px 0}
+.t-lin{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:48px;padding:6px 8px 6px 12px;cursor:pointer}
+.t-lin:hover{background:var(--realce)}
+.t-lin+.t-lin{border-top:1px solid var(--borda)}
+.t-lin .prog-logo{width:30px;height:30px}.t-lin .prog-logo svg{width:17px;height:17px}
+.t-lin b{display:block;font-size:13px;line-height:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-lin .g-sev{display:flex;gap:5px;font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden}
+.t-lin .g-sev .g-ic{width:13px;height:13px}
+.t-lin .g-sev span{overflow:hidden;text-overflow:ellipsis}
+.t-acoes{display:flex;align-items:center;gap:2px}
+.telinha .g-status{gap:12px}
+
+/* ---- menu de um programa */
+.g-menu .info{display:grid;grid-template-columns:84px minmax(0,1fr);gap:2px 8px;padding:4px 10px 6px;font-size:12px;line-height:18px}
+.g-menu .info span:nth-child(odd){color:var(--texto-3)}
+.g-menu .info span:nth-child(even){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.g-menu button .g-ic{width:14px;height:14px;color:var(--texto-3)}
+.g-menu button .rot{display:flex;align-items:center;gap:8px}
+.g-menu button:disabled{color:var(--texto-4)}
+
+.gira{animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.gira{animation:none}}
+
+.camada{position:fixed;inset:0;z-index:20}
+.pop{position:fixed;z-index:21}
+.vela{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(17,24,39,.32);padding:16px}
+.dialogo{width:min(460px,100%);background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio);box-shadow:var(--sombra-flutuante);overflow:hidden}
+.dialogo h2{margin:0;padding:16px 20px 4px;font-size:15px;line-height:20px;font-weight:600}
+.dialogo .corpo{padding:8px 20px 16px;font-size:13px;color:var(--texto-2)}
+.dialogo .corpo p{margin:0 0 8px}
+.dialogo .g-sec-grade{display:grid;gap:6px}
+.avisos{position:fixed;right:16px;bottom:38px;z-index:40;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+body.compacto .avisos{bottom:16px}
+
+@media (max-width:640px){
+ .g-cab{gap:10px;padding:0 8px 0 12px}
+ .g-cab .g-div,.g-cab .g-doc{display:none}
+ .g-topo{flex-wrap:wrap;padding:16px 16px 12px}
+ .g-topo .g-fim{margin-left:0;width:100%}
+ .g-topo .g-busca{flex:1;min-width:0}
+ .grade{padding:0 16px 16px}
+ .g-status .esc{display:none}
+ .telinha{right:16px;left:16px;width:auto}
+}
+</style>
+</head>
+<body class="g-app">
+<div class="janela">
+ <header class="g-cab">
+  <div class="g-marca"><span class="g-logo"><svg viewBox="0 0 16 16"><path d="M2 2.5h5v5H2zM9 2.5h5v5H9zM2 9.5h5v4H2zM9 9.5h5v4H9z"/></svg></span>Dock</div>
+  <span class="g-div"></span>
+  <div class="g-doc"><span class="g-doc-nome">Scripts</span><span class="g-doc-meta" id="cab-meta"></span></div>
+  <div class="g-cab-fim">
+   <span class="g-cab-aviso" id="cab-aviso" hidden>Sem acesso ao GitHub</span>
+   <button class="g-icone" id="verificar-todos" title="Verificar todos (F5)" aria-label="Verificar todos"><span data-ic="verificar"></span></button>
+   <button class="g-icone" id="bt-compactar" title="Dock compacto (Ctrl M)" aria-label="Dock compacto"><span data-ic="compactar"></span></button>
+   <button class="g-icone" id="bt-menu" title="Menu" aria-label="Menu"><span data-ic="menu"></span></button>
+  </div>
+ </header>
+
+ <main class="miolo">
+  <div class="g-topo">
+   <h1>Programas</h1><span class="g-topo-meta" id="topo-meta"></span>
+   <div class="g-fim">
+    <label class="g-busca" style="width:200px"><span data-ic="busca"></span><input id="busca" placeholder="Buscar" aria-label="Buscar programa"><kbd>Ctrl K</kbd></label>
+    <div class="g-seg" aria-label="Filtro">
+     <button id="f-todos" class="ativa">Todos</button>
+     <button id="f-atencao">Pedem atenção <span class="g-cont" id="cont-atencao">0</span></button>
+    </div>
+   </div>
+  </div>
+  <div id="conteudo"></div>
+ </main>
+
+ <section class="registro" id="registro">
+  <nav class="g-abas"><button class="ativa" id="bt-reg"><span data-ic="terminal"></span>Registro <span class="g-cont" id="reg-cont">0</span></button>
+   <div class="g-fim"><button class="g-icone p" id="reg-limpar" title="Limpar o registro" aria-label="Limpar o registro"><span data-ic="remover"></span></button><button class="g-icone p abre" id="reg-abre" title="Mostrar o registro" aria-label="Mostrar o registro"><span data-ic="frente"></span></button></div>
+  </nav>
+  <pre id="reg" aria-live="polite"></pre>
+ </section>
+
+ <footer class="g-status" id="status"></footer>
+</div>
+
+<div class="mesa" id="mesa"><div class="telinha" id="telinha" aria-label="Dock compacto"></div><span class="mesa-rot">Área de trabalho do Windows (simulada)</span></div>
+<div class="avisos" id="avisos"></div>
+
+<script>
+const IC = {
+ busca:'M7 12.5a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11zM11 11l3.5 3.5', seta:'M4.5 6.5 8 10l3.5-3.5', menu:'M2.5 4h11M2.5 8h11M2.5 12h11',
+ pasta:'M1.5 3h4.5l1.5 1.5h7v9h-13zM1.5 6.5h13', novo:'M8 3v10M3 8h10', remover:'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9',
+ atualizar:'M8 1.5v9M4.5 7 8 10.5 11.5 7M2.5 13.5h11', enviar:'M8 14.5v-9M4.5 9 8 5.5 11.5 9M2.5 2.5h11',
+ gerar:'M8 1.5 13.5 4.5v7L8 14.5 2.5 11.5v-7zM2.5 4.5 8 7.5l5.5-3M8 7.5v7', abrir:'M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v4H2.5V4h4',
+ verificar:'M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3', terminal:'M1.5 2.5h13v11h-13zM4.5 6l2 2-2 2M8.5 10.5h3',
+ ok:'M3 8.5 6.5 12 13 4.5', alerta:'M8 1.8 14.7 13.5H1.3zM8 6.5v3.2M8 11.6v.1', erro:'M8 14.5a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13zM8 4.8v3.8M8 10.9v.1',
+ exclama:'M8 3v6M8 12.5v.5', frente:'M8 13.5v-11M4 6.5l4-4 4 4', atras:'M8 2.5v11M4 9.5l4 4 4-4', fechar:'M4 4l8 8M12 4l-8 8',
+ carrega:'M8 1.5a6.5 6.5 0 1 0 6.5 6.5', traco:'M4 8h8', mais:'M3.5 8h.01M8 8h.01M12.5 8h.01',
+ compactar:'M2.5 10.5h11v3h-11zM5 7.5 8 4.5l3 3', expandir:'M2 2.5h12v11H2zM2 5.5h12'
+};
+const ic = (n, c='') => `<svg class="g-ic ${c}" viewBox="0 0 16 16" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+const LOGOS = {
+ circuits:'<path d="M1 8h4"/><circle cx="9" cy="8" r="4"/><path d="M6.2 5.2l5.6 5.6M11.8 5.2l-5.6 5.6"/>',
+ artemis:'<path d="M1.5 4.5c3 6 10 6 13 0"/><path d="M1.5 3v3M14.5 3v3"/><path d="M8 9.8v4"/>',
+ verificador:'<path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M5.5 9.5l2 2 3.5-4"/>',
+ zeus:'<path d="M9 1.5 3.5 9h4L7 14.5 12.5 7h-4z"/>',
+ emissor:'<path d="M4 6V1.5h8V6M4 11.5H2V6h12v5.5h-2"/><path d="M4 9.5h8v5H4z"/>',
+ padronizador:'<path d="M2 2.5h12v11H2zM2 6h12M6 6v7.5"/>',
+ cabo:'<path d="M1.5 5.5c4 0 4 5 8 5h5M1.5 10.5c4 0 4-5 8-5h5"/>',
+ novo:'<path d="M3 3h10v10H3zM8 5.5v5M5.5 8h5"/>'
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $ = s => document.querySelector(s);
+
+/* Programas achados na pasta do Dock (as pastas vizinhas). Situação do git simulada. */
+const PROGS = [
+ {id:'circuits', nome:'Circuits', tec:'React · casca C#', desc:'Circuitos de iluminação e tomadas: diagrama, quadro de cargas e dimensionamento.', pasta:'substation_circuit', exe:'Circuits.exe', gerar:'npm run build · exe\\gerar.ps1', fontes:'src',
+  git:{ramo:'main', frente:1, atras:0, alterados:0, novos:0, local:['c4e91a7','17/11 16:48'], remoto:['9b03f25','17/11 11:20']}, exeData:'17/11 17:02', exeEmDia:true},
+ {id:'artemis', nome:'Artemis', tec:'Python · Qt', desc:'Flechas e trações dos cabos da subestação e relatório de esticamento.', pasta:'substation_artemis', exe:'Artemis.exe', gerar:'pyinstaller Artemis.spec', fontes:'src',
+  git:{ramo:'main', frente:0, atras:0, alterados:5, novos:1, local:['3f9c2e1','23/11 17:04'], remoto:['3f9c2e1','23/11 17:04']}, exeData:'20/11 10:30', exeEmDia:false},
+ {id:'verificador', nome:'Verificador', tec:'Python · pywebview', desc:'Procura erros nos documentos do projeto antes da emissão.', pasta:'substation_verificador', exe:'Verificador.exe', gerar:'csc exe\\Lancador.cs', fontes:'app.py',
+  git:{ramo:'main', frente:0, atras:2, alterados:3, novos:0, local:['77ad410','23/11 14:10'], remoto:['e2c58b9','24/11 08:37']}, exeData:'23/11 14:30', exeEmDia:true},
+ {id:'zeus', nome:'Zeus', tec:'Python · Qt', desc:'Blindagem contra descargas atmosféricas pelo método da esfera rolante.', pasta:'substation_zeus', exe:'Zeus.exe', gerar:'empacotar\\gerar.bat', fontes:'src',
+  git:{ramo:'main', frente:0, atras:0, alterados:2, novos:0, local:['5d1e0c3','22/09 10:15'], remoto:['5d1e0c3','22/09 10:15']}, exeData:null, exeEmDia:false},
+ {id:'emissor', nome:'Emissor', tec:'Python · LISP', desc:'Plotagem e emissão das folhas em lote pelo AutoCAD.', pasta:'emissor', abre:'plotar.bat', git:null},
+ {id:'padronizador', nome:'Padronizador', tec:'HTML', desc:'Lista de materiais no padrão da casa.', pasta:'padronizador_lm', abre:'gerador_materiais.html', git:null},
+ {id:'cabo', nome:'Cabo', tec:'HTML', desc:'Dimensionamento de cabos de baixa tensão.', pasta:'substation_cabo', abre:'dimensionamento_cabos.html', git:null},
+];
+const RAIZ = 'C:\\Users\\julio.carvalho\\OneDrive - Marte Engenharia LTDA\\Documentos\\Scripts\\';
+const ocupado = {}, linhas = [];
+let filtro = 'todos', consultado = '09:41', semRede = false, regAberto = false;
+
+/* ---- estados */
+const plural = (n, s, pl) => `${n} ${n === 1 ? s : pl}`;
+function gh(p) {
+ const g = p.git;
+ if (!g) return {nivel:'neutro', ic:'traco', curto:'fora do git'};
+ if (g.frente && g.atras) return {nivel:'erro', ic:'erro', curto:`divergente · ${g.frente}↑ ${g.atras}↓`};
+ if (g.atras) return {nivel:'alerta', ic:'atras', curto:`${plural(g.atras, 'commit', 'commits')} atrás`};
+ if (g.frente) return {nivel:'acento', ic:'frente', curto:`${plural(g.frente, 'commit', 'commits')} à frente`};
+ return {nivel:'ok', ic:'ok', curto:'em dia'};
+}
+function ex(p) {
+ if (!p.exe) return {nivel:'neutro', ic:'traco', curto:p.abre};
+ if (!p.exeData) return {nivel:'alerta', ic:'alerta', curto:'não gerado'};
+ if (!p.exeEmDia) return {nivel:'alerta', ic:'alerta', curto:'código mais novo'};
+ return {nivel:'ok', ic:'ok', curto:`em dia · ${p.exeData}`};
+}
+const alt = g => (g.alterados || g.novos) ? plural(g.alterados + g.novos, 'arquivo', 'arquivos') : null;
+/* a ação que resolve a situação: a mesma no cartão, na janela compacta e no menu */
+function sugerida(p) {
+ const g = p.git;
+ if (g && g.atras) return ['atualizar', 'Atualizar'];
+ if (g && g.frente) return ['enviar', 'Enviar'];
+ if (p.exe && (!p.exeData || !p.exeEmDia)) return ['gerar', 'Gerar exe'];
+ return null;
+}
+const atencao = p => ['alerta', 'erro'].includes(gh(p).nivel) || ex(p).nivel === 'alerta';
+const pior = p => { const a = gh(p), b = ex(p), w = {erro:3, alerta:2, acento:1}; return (w[a.nivel] || 0) >= (w[b.nivel] || 0) ? a : b; };
+const podeAbrir = p => !ocupado[p.id] && (p.exe ? !!p.exeData : true);
+const P = id => PROGS.find(p => p.id === id);
+const sev = s => `<span class="g-sev ${s.nivel}">${ic(s.ic)}${esc(s.curto)}</span>`;
+
+function logo(p) {
+ let m = '';
+ if (ocupado[p.id]) m = `<span class="marca ocupado">${ic('carrega', 'gira')}</span>`;
+ else { const w = pior(p), sym = {alerta: gh(p).nivel === 'alerta' ? 'atras' : 'exclama', erro:'exclama', acento:'frente'}[w.nivel];
+  if (sym) m = `<span class="marca ${w.nivel}">${ic(sym)}</span>`; }
+ return `<span class="prog-logo ${p.git ? '' : 'fora'}"><svg viewBox="0 0 16 16">${LOGOS[p.id] || LOGOS.novo}</svg>${m}</span>`;
+}
+function estados(p) {
+ const g = p.git;
+ return `<dl class="estados">
+  <dt>GitHub</dt><dd>${ocupado[p.id] ? `<span class="g-sev neutro">${ic('carrega','gira')}${esc(ocupado[p.id])}</span>` : sev(gh(p))}</dd>
+  ${g && alt(g) ? `<dt>Alterações</dt><dd><span class="g-sev alerta">${esc(alt(g))}</span></dd>` : ''}
+  <dt>${p.exe ? 'Executável' : 'Abre'}</dt><dd>${p.exe ? sev(ex(p)) : `<span class="fraco">${esc(p.abre)}</span>`}</dd></dl>`;
+}
+function pe(p) {
+ const s = sugerida(p), oc = !!ocupado[p.id];
+ return `<div class="bloco-pe">
+  ${s ? `<button class="g-botao compacto sugerida" data-acao="${s[0]}" data-id="${p.id}" ${oc ? 'disabled' : ''}>${ic(s[0])}${s[1]}</button>` : ''}
+  <button class="g-botao compacto" data-acao="abrir" data-id="${p.id}" ${podeAbrir(p) ? '' : 'disabled'}>${ic('abrir')}Abrir</button></div>`;
+}
+
+/* ---- vista expandida */
+function visiveis() {
+ const q = $('#busca').value.trim().toLowerCase();
+ return PROGS.filter(p => (filtro === 'todos' || atencao(p)) && (!q || (p.nome + ' ' + p.pasta + ' ' + p.tec + ' ' + p.desc).toLowerCase().includes(q)));
+}
+function grade() {
+ const l = visiveis(), q = $('#busca').value.trim();
+ if (!l.length) {
+  $('#conteudo').innerHTML = `<div class="g-vazio"><h2>${q ? `Nenhum programa com “${esc(q)}”` : 'Nenhum programa pede atenção'}</h2><p>${q ? 'A busca olha o nome, a pasta, a tecnologia e a descrição.' : 'Todos em dia com o GitHub e com o executável.'}</p></div>`;
+  return;
+ }
+ $('#conteudo').innerHTML = `<div class="grade">` + l.map(p => `
+  <div class="bloco" tabindex="0" data-abre="${p.id}" title="${podeAbrir(p) ? 'Abrir ' + esc(p.nome) : esc(p.exe) + ' não gerado'}">
+   <div class="bloco-topo">${logo(p)}<div><h3>${esc(p.nome)}</h3><span class="sub">${esc(p.tec)} · ${esc(p.pasta)}</span></div>
+    <button class="g-icone p" data-menu="${p.id}" title="Mais" aria-label="Mais ações de ${esc(p.nome)}">${ic('mais')}</button></div>
+   <p>${esc(p.desc)}</p>
+   ${estados(p)}${pe(p)}
+  </div>`).join('') + (filtro === 'todos' && !q ? `<button class="bloco novo" id="bt-novo">${ic('novo')}<span>Adicionar programa</span></button>` : '') + `</div>`;
+}
+
+/* ---- vista compacta: uma linha por programa, com o estado que mais pesa e a ação que o resolve */
+function resumo(p) {
+ if (ocupado[p.id]) return {nivel:'neutro', ic:'carrega', gira:true, txt:ocupado[p.id]};
+ const g = gh(p), e = ex(p), partes = [];
+ if (g.nivel !== 'ok' && g.nivel !== 'neutro') partes.push(g.curto);
+ if (p.git && alt(p.git)) partes.push(`${p.git.alterados + p.git.novos} alterados`);
+ if (e.nivel === 'alerta') partes.push(p.exeData ? 'exe velho' : 'sem exe');
+ const w = pior(p);
+ if (!partes.length) return p.git ? {nivel:'ok', ic:'ok', txt:'em dia'} : {nivel:'neutro', ic:'traco', txt:'fora do git'};
+ const nivel = w.nivel === 'ok' || w.nivel === 'neutro' ? 'alerta' : w.nivel;
+ return {nivel, ic: nivel === 'acento' ? 'frente' : nivel === 'erro' ? 'erro' : gh(p).nivel === 'alerta' ? 'atras' : 'alerta', txt:partes.join(' · ')};
+}
+function telinha() {
+ const at = PROGS.filter(atencao).length;
+ $('#telinha').innerHTML = `<div class="g-cab"><div class="g-marca"><span class="g-logo"><svg viewBox="0 0 16 16"><path d="M2 2.5h5v5H2zM9 2.5h5v5H9zM2 9.5h5v4H2zM9 9.5h5v4H9z"/></svg></span>Dock</div>
+   <div class="g-cab-fim">
+    <button class="g-icone" id="b-verificar" title="Verificar todos (F5)" aria-label="Verificar todos">${ic('verificar')}</button>
+    <button class="g-icone" id="b-expandir" title="Expandir (Ctrl M)" aria-label="Expandir">${ic('expandir')}</button></div></div>
+  <div class="t-lista" role="list">` + PROGS.map(p => {
+   const r = resumo(p), s = sugerida(p), oc = !!ocupado[p.id];
+   return `<div class="t-lin" role="listitem" data-doca="${p.id}" title="${podeAbrir(p) ? 'Abrir ' + esc(p.nome) : esc(p.exe) + ' não gerado'}">${logo(p)}
+    <div><b>${esc(p.nome)}</b><span class="g-sev ${r.nivel}">${ic(r.ic, r.gira ? 'gira' : '')}<span>${esc(r.txt)}</span></span></div>
+    <div class="t-acoes">${s ? `<button class="g-botao compacto sugerida" data-acao="${s[0]}" data-id="${p.id}" ${oc ? 'disabled' : ''}>${s[1]}</button>` : ''}
+     <button class="g-icone p" data-menu="${p.id}" title="Mais" aria-label="Mais ações de ${esc(p.nome)}">${ic('mais')}</button></div></div>`;
+  }).join('') + `</div>
+  <footer class="g-status"><span><b>${at}</b> pedem atenção</span><div class="g-fim"><span>${semRede ? 'sem GitHub · ' : ''}${consultado}</span></div></footer>`;
+}
+
+function render() {
+ const noGit = PROGS.filter(p => p.git).length, at = PROGS.filter(atencao).length;
+ $('#cab-meta').textContent = `${plural(PROGS.length, 'programa', 'programas')} · consultado ${consultado}`;
+ $('#topo-meta').textContent = `${PROGS.length} · ${noGit} no git` + (at ? ` · ${at} pedem atenção` : '');
+ $('#cont-atencao').textContent = at;
+ $('#f-todos').classList.toggle('ativa', filtro === 'todos');
+ $('#f-atencao').classList.toggle('ativa', filtro === 'atencao');
+ $('#status').innerHTML = `<span><b>${PROGS.length}</b> programas</span><span><b>${noGit}</b> no git</span><span><b>${at}</b> pedem atenção</span>`
+  + `<div class="g-fim"><span class="esc">${esc(RAIZ.replace(/\\$/, ''))}</span><span>${semRede ? 'Sem acesso ao GitHub · última consulta ' : 'GitHub consultado '}${consultado}</span></div>`;
+ $('#registro').classList.toggle('aberto', regAberto);
+ $('#reg-cont').textContent = linhas.length;
+ $('#reg').innerHTML = linhas.join('\n');
+ $('#reg').scrollTop = 1e6;
+ grade(); telinha();
+}
+
+/* ---- registro e avisos */
+const hora = () => new Date().toTimeString().slice(0, 8);
+const log = (p, texto, cls='') => linhas.push(`<span class="t">${hora()}</span> <span class="p">${esc(p.nome.padEnd(12))}</span><span class="${cls}">${esc(texto)}</span>`);
+function aviso(txt, erro=false) {
+ const a = document.createElement('div'); a.className = 'g-aviso' + (erro ? ' erro' : ''); a.setAttribute('role', 'status');
+ a.innerHTML = ic(erro ? 'erro' : 'ok') + esc(txt);
+ $('#avisos').appendChild(a); setTimeout(() => a.remove(), 3500);
+}
+
+/* ---- operações simuladas (no programa: git e o comando de gerar, em segundo plano) */
+const espera = ms => new Promise(r => setTimeout(r, ms));
+async function passo(p, rotulo, ls, ms=450) {
+ ocupado[p.id] = rotulo; regAberto = true; render();
+ for (const [t, c] of ls) { await espera(ms); log(p, t, c); render(); }
+}
+const fim = p => { delete ocupado[p.id]; render(); };
+const carimbo = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${hora().replace(/:/g,'').slice(0,4)}`; };
+
+async function executar(a, id) {
+ const p = P(id); if (!p || ocupado[id]) return;
+ const g = p.git;
+ if (a === 'pasta') { log(p, `explorer "${RAIZ + p.pasta}"`, 'cmd'); render(); return; }
+ if (a === 'abrir') { if (!podeAbrir(p)) return; log(p, `iniciar ${p.exe || p.abre}`, 'cmd'); render(); aviso(`${p.nome} aberto.`); return; }
+ if (a === 'tirar') {
+  if (await confirmar(`Tirar ${p.nome} do Dock?`, `<p>A pasta ${esc(p.pasta)} continua no disco. O Dock só deixa de mostrá-la.</p>`, 'Tirar do Dock')) {
+   PROGS.splice(PROGS.indexOf(p), 1); render(); aviso(`${p.nome} tirado do Dock.`);
+  }
+  return;
+ }
+ if (a === 'verificar') {
+  await passo(p, 'consultando…', [['git fetch --prune', 'cmd']], 380);
+  log(p, semRede ? 'Sem acesso ao GitHub: vale a última consulta.' : gh(p).curto, semRede ? 'al' : {ok:'ok', alerta:'al', erro:'er'}[gh(p).nivel] || ''); fim(p); return;
+ }
+ if (a === 'atualizar') {
+  const guarda = g.alterados || g.novos || g.frente;
+  if (guarda && !await confirmar(`Atualizar ${p.nome} do GitHub?`,
+   `<p>Esta pasta tem ${alt(g) ? 'alterações em ' + esc(alt(g)) : ''}${alt(g) && g.frente ? ' e ' : ''}${g.frente ? plural(g.frente, 'commit', 'commits') + ' que não estão no GitHub' : ''}.</p>
+    <p>${g.frente ? `Os commits ficam na branch <b>backup/${carimbo()}</b>. ` : ''}${alt(g) ? 'As alterações ficam no <b>git stash</b>. ' : ''}Depois a pasta fica igual ao GitHub.</p>`, 'Guardar e atualizar')) return;
+  await passo(p, 'atualizando…', [['git fetch --prune', 'cmd'],
+   ...(g.frente ? [[`git branch backup/${carimbo()}`, 'cmd']] : []),
+   ...(alt(g) ? [['git stash push --include-untracked -m "Dock"', 'cmd']] : []),
+   [guarda ? `git reset --hard origin/${g.ramo}` : `git merge --ff-only origin/${g.ramo}`, 'cmd']]);
+  Object.assign(g, {alterados:0, novos:0, frente:0, atras:0}); g.local = g.remoto.slice();
+  if (p.exe) p.exeEmDia = false;
+  log(p, 'Em dia com o GitHub.', 'ok'); fim(p); aviso(`${p.nome} atualizado.`); return;
+ }
+ if (a === 'enviar') {
+  await passo(p, 'enviando…', [[`git push origin ${g.ramo}`, 'cmd']], 600);
+  g.remoto = g.local.slice(); g.frente = 0;
+  log(p, 'Em dia com o GitHub.', 'ok'); fim(p); aviso(`${p.nome} enviado ao GitHub.`); return;
+ }
+ if (a === 'gerar') {
+  await passo(p, 'gerando…', p.gerar.split(' · ').map(c => [c, 'cmd']).concat([[`Montando ${p.exe}…`, '']]), 650);
+  const d = new Date(); p.exeData = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} ${hora().slice(0,5)}`; p.exeEmDia = true;
+  log(p, `${p.exe} gerado.`, 'ok'); fim(p); aviso(`${p.exe} gerado.`); return;
+ }
+}
+async function verificarTodos() {
+ await Promise.all(PROGS.filter(p => p.git).map(async (p, i) => { await espera(i * 120); await executar('verificar', p.id); }));
+ consultado = hora().slice(0, 5); render(); aviso('Todos verificados.');
+}
+
+/* ---- diálogos e menus */
+function confirmar(titulo, html, rotulo) {
+ return new Promise(res => {
+  const v = document.createElement('div'); v.className = 'vela';
+  v.innerHTML = `<div class="dialogo" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><h2>${esc(titulo)}</h2><div class="corpo">${html}</div>
+   <div class="g-pe"><button class="g-botao" data-r="0">Cancelar</button><button class="g-botao primario" data-r="1">${esc(rotulo)}</button></div></div>`;
+  document.body.appendChild(v);
+  const fecha = r => { v.remove(); document.removeEventListener('keydown', k, true); res(r); };
+  const k = e => { if (e.key === 'Escape') { e.stopPropagation(); fecha(false); } };
+  document.addEventListener('keydown', k, true);
+  v.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) fecha(b.dataset.r === '1'); else if (e.target === v) fecha(false); });
+  v.querySelector('[data-r="1"]').focus();
+ });
+}
+function novoPrograma() {
+ const v = document.createElement('div'); v.className = 'vela';
+ v.innerHTML = `<form class="dialogo" role="dialog" aria-modal="true" aria-label="Adicionar programa"><h2>Adicionar programa</h2><div class="corpo"><div class="g-sec-grade">
+  <div class="g-linha"><span class="g-rot">Pasta</span><span class="g-box calc"><span id="n-pasta" class="fraco">nenhuma</span><button type="button" class="g-acao" id="n-escolher">Escolher…</button></span></div>
+  <label class="g-linha"><span class="g-rot">Nome</span><span class="g-box ed her"><input name="nome" placeholder="—"><i class="g-auto">auto</i></span></label>
+  <div class="g-linha"><span class="g-rot">Tecnologia</span><span class="g-box calc"><span id="n-tec">—</span></span></div>
+  <label class="g-linha"><span class="g-rot">Abre com</span><span class="g-box ed her"><input name="abre" placeholder="—"><i class="g-auto">auto</i></span></label>
+  <div class="g-linha"><span class="g-rot">GitHub</span><span class="g-box calc"><span id="n-git">—</span></span></div>
+ </div></div><div class="g-pe"><button type="button" class="g-botao" data-r="0">Cancelar</button><button class="g-botao primario" id="n-ok" disabled>Adicionar</button></div></form>`;
+ document.body.appendChild(v);
+ const f = v.querySelector('form'), fecha = () => v.remove();
+ let achado = null;
+ f.querySelector('#n-escolher').onclick = () => {   // no programa: a janela de pasta do Windows
+  achado = {pasta:'substation_hermes', nome:'Hermes', tec:'Python · Qt', abre:'Hermes.exe', git:'origin · main'};
+  f.querySelector('#n-pasta').textContent = achado.pasta; f.querySelector('#n-pasta').className = '';
+  f.nome.placeholder = achado.nome; f.abre.placeholder = achado.abre;
+  f.querySelector('#n-tec').textContent = achado.tec + ' (pyproject.toml)';
+  f.querySelector('#n-git').textContent = achado.git;
+  f.querySelector('#n-ok').disabled = false; f.querySelector('#n-ok').focus();
+ };
+ v.addEventListener('click', e => { if (e.target.closest('[data-r]') || e.target === v) fecha(); });
+ f.addEventListener('keydown', e => { if (e.key === 'Escape') fecha(); });
+ f.onsubmit = e => {
+  e.preventDefault(); if (!achado) return;
+  const nome = f.nome.value.trim() || achado.nome, abre = f.abre.value.trim() || achado.abre;
+  PROGS.push({id:'hermes', nome, tec:achado.tec, desc:'Programa adicionado à mão.', pasta:achado.pasta, exe:abre, gerar:'pyinstaller Hermes.spec', fontes:'src', exeData:null, exeEmDia:false,
+   git:{ramo:'main', frente:0, atras:0, alterados:0, novos:0, local:['a1b2c3d','24/11 10:02'], remoto:['a1b2c3d','24/11 10:02']}});
+  fecha(); render(); aviso(`${nome} adicionado.`);
+ };
+ f.querySelector('#n-escolher').focus();
+}
+function popup(btn, html, largura=280) {
+ const r = btn.getBoundingClientRect();
+ const cam = document.createElement('div'); cam.className = 'camada';
+ const m = document.createElement('div'); m.className = 'g-menu pop'; m.style.width = largura + 'px';
+ m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(innerWidth - largura - 8, r.right - largura)) + 'px';
+ m.innerHTML = html; btn.classList.add('aberto');
+ const fecha = () => { cam.remove(); m.remove(); btn.classList.remove('aberto'); };
+ cam.onclick = fecha; document.body.append(cam, m);
+ if (m.getBoundingClientRect().bottom > innerHeight - 8) m.style.top = Math.max(8, r.top - 6 - m.offsetHeight) + 'px';
+ return {m, fecha};
+}
+function menuPrograma(btn, id) {
+ const p = P(id), g = p.git, oc = !!ocupado[id];
+ const item = (a, rot, icn, ok=true, cls='') => `<button data-a="${a}" class="${cls}" ${ok && !oc ? '' : 'disabled'}><span class="rot">${ic(icn)}${esc(rot)}</span></button>`;
+ const {m, fecha} = popup(btn, `<div class="g-menu-grupo">${esc(p.nome)}</div>
+  <div class="info"><span>Pasta</span><span>${esc(p.pasta)}</span>
+   ${g ? `<span>Branch</span><span>${esc(g.ramo)}</span><span>Esta pasta</span><span>${g.local.join(' · ')}</span><span>No GitHub</span><span>${g.remoto.join(' · ')}</span>` : ''}
+   ${p.exe ? `<span>Executável</span><span>${esc(p.exe)}</span>` : ''}</div>
+  ${g ? `<div class="g-menu-grupo">GitHub</div>${item('atualizar', 'Atualizar do GitHub', 'atualizar')}${item('enviar', 'Enviar ao GitHub', 'enviar', g.frente > 0)}${item('verificar', 'Verificar', 'verificar')}` : ''}
+  ${p.exe ? `<div class="g-menu-grupo">Executável</div>${item('gerar', `Gerar ${p.exe}`, 'gerar')}` : ''}
+  <div class="g-menu-grupo">Pasta</div>${item('pasta', 'Abrir a pasta', 'pasta')}${item('tirar', 'Tirar do Dock', 'remover', true, 'destrutivo')}`, 290);
+ m.onclick = e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { fecha(); executar(b.dataset.a, id); } };
+}
+const TEMAS = [['grafite-light','Grafite Light'],['cobalto-light','Cobalto Light'],['petroleo-light','Petróleo Light'],['ameixa-light','Ameixa Light']];
+function menu(btn) {
+ const atual = document.documentElement.dataset.theme;
+ const {m, fecha} = popup(btn, `<div class="g-menu-grupo">Dock</div>
+  <button data-m="novo">Adicionar programa<kbd>Ctrl N</kbd></button>
+  <button data-m="todos">Verificar todos<kbd>F5</kbd></button>
+  <button data-m="compacto">Dock compacto<kbd>Ctrl M</kbd></button>
+  <div class="g-menu-grupo">Tema</div>
+  <div class="g-temas">${TEMAS.map(([id, n]) => `<button class="g-tema" data-tema="${id}" data-theme="${id}" aria-checked="${id === atual}"><span class="g-tema-amostra"></span>${n}</button>`).join('')}</div>
+  <div class="g-menu-grupo">Desenho</div>
+  <button data-m="rede">${semRede ? 'Simular com acesso ao GitHub' : 'Simular sem acesso ao GitHub'}</button>`);
+ m.onclick = e => {
+  const t = e.target.closest('[data-tema]'), b = e.target.closest('[data-m]');
+  if (t) { document.documentElement.dataset.theme = t.dataset.tema; try { localStorage.setItem('dock-tema', t.dataset.tema); } catch (_) {} }
+  if (b) { const k = b.dataset.m;
+   if (k === 'novo') novoPrograma();
+   if (k === 'todos') verificarTodos();
+   if (k === 'compacto') vista(true);
+   if (k === 'rede') { semRede = !semRede; $('#cab-aviso').hidden = !semRede; render(); } }
+  if (t || b) fecha();
+ };
+}
+function vista(compacto) {
+ document.body.classList.toggle('compacto', compacto);
+ try { localStorage.setItem('dock-vista', compacto ? 'compacto' : 'expandido'); } catch (_) {}
+ render();
+}
+
+/* ---- ligações */
+document.querySelectorAll('[data-ic]').forEach(s => s.outerHTML = ic(s.dataset.ic));
+try { const t = localStorage.getItem('dock-tema'); if (t) document.documentElement.dataset.theme = t;
+ if (localStorage.getItem('dock-vista') === 'compacto') document.body.classList.add('compacto'); } catch (_) {}
+$('#busca').oninput = render;
+$('#f-todos').onclick = () => { filtro = 'todos'; render(); };
+$('#f-atencao').onclick = () => { filtro = 'atencao'; render(); };
+$('#verificar-todos').onclick = verificarTodos;
+$('#bt-compactar').onclick = () => vista(true);
+$('#bt-menu').onclick = e => menu(e.currentTarget);
+const alternaReg = () => { regAberto = !regAberto; render(); };
+$('#bt-reg').onclick = alternaReg; $('#reg-abre').onclick = alternaReg;
+$('#reg-limpar').onclick = () => { linhas.length = 0; render(); };
+$('#telinha').addEventListener('contextmenu', e => { const d = e.target.closest('[data-doca]'); if (d) { e.preventDefault(); menuPrograma(d.querySelector('[data-menu]'), d.dataset.doca); } });
+document.addEventListener('click', e => {
+ if (e.target.closest('.vela, .g-menu')) return;
+ const a = e.target.closest('[data-acao]'); if (a) { e.stopPropagation(); if (!a.disabled) executar(a.dataset.acao, a.dataset.id); return; }
+ const mn = e.target.closest('[data-menu]'); if (mn) { menuPrograma(mn, mn.dataset.menu); return; }
+ if (e.target.closest('#bt-novo')) { novoPrograma(); return; }
+ if (e.target.closest('#b-expandir')) { vista(false); return; }
+ if (e.target.closest('#b-verificar')) { verificarTodos(); return; }
+ const d = e.target.closest('[data-doca]'); if (d) { executar('abrir', d.dataset.doca); return; }
+ const b = e.target.closest('[data-abre]'); if (b) executar('abrir', b.dataset.abre);
+});
+document.addEventListener('keydown', e => {
+ if (document.querySelector('.vela')) return;
+ const k = e.key.toLowerCase();
+ if (e.ctrlKey && k === 'k') { e.preventDefault(); vista(false); $('#busca').focus(); return; }
+ if (e.ctrlKey && k === 'n') { e.preventDefault(); novoPrograma(); return; }
+ if (e.ctrlKey && k === 'm') { e.preventDefault(); vista(!document.body.classList.contains('compacto')); return; }
+ if (k === 'f5') { e.preventDefault(); verificarTodos(); return; }
+ if (k === 'enter' && e.target.dataset?.abre) { e.preventDefault(); executar('abrir', e.target.dataset.abre); }
+});
+render();
+</script>
+</body>
+</html>

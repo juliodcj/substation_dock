@@ -1,0 +1,7 @@
+# Sobra da atualização do próprio Dock (apagada na abertura seguinte)
+Dock.old.exe
+# Nunca vão para o git
+*.pdf
+*.dwg
+*.docx
+*.msg
