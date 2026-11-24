@@ -55,6 +55,7 @@ static class Menus
             info.Add(new[] { "No GitHub", p.Remoto ?? "—" });
         }
         else if (p.Repo != null) info.Add(new[] { "GitHub", p.Repo });
+        if (p.Rodar != null) info.Add(new[] { "Abre", "o código, sem exe" });
         if (p.Exe != null) info.Add(new[] { "Executável", p.ExeExiste ? p.ExeNome + " · " + p.ExeData.ToString("dd/MM HH:mm") : p.ExeNome + " · não gerado" });
         else info.Add(new[] { "Abre", p.Abrir ?? "a pasta" });
         m.Items.Add(new ItemInfo(info));

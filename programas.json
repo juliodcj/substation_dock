@@ -1,5 +1,5 @@
 {
-  "_leia": "Catálogo do Dock. Cada programa: de onde vem (repo no GitHub ou nome da pasta), como abre e como gera o executável. Marcadores nos comandos: {raiz} pasta do programa, {tmp} pasta temporária fora do OneDrive, {venv} python do .venv, {python} python instalado, {csc} compilador C#, {icone} ícone gerado do logo. Ver README.",
+  "_leia": "Catálogo do Dock. Cada programa: de onde vem (repo no GitHub ou nome da pasta), como abre e como gera o executável. Marcadores nos comandos: {raiz} pasta do programa, {tmp} pasta temporária fora do OneDrive, {venv} python do .venv, {python} python instalado, {csc} compilador C#, {icone} ícone gerado do logo. Ver README. Com 'rodar', o Abrir roda o código da pasta, sem exe.",
   "ignorar": ["manual", "_superado", "node_modules"],
   "programas": [
     {
@@ -50,6 +50,7 @@
       "exe": "dist\\Artemis.exe",
       "abrir": "dist\\Artemis.exe",
       "processo": "Artemis",
+      "rodar": { "venv": "pyproject", "importa": "import PySide6, openpyxl, reportlab, docx, ezdxf", "cmd": "{venv}", "args": "-m artemis" },
       "fontes": ["src\\artemis", "ferramentas\\entrada_exe.py", "pyproject.toml"],
       "testes": { "cmd": "{venv}", "args": "-m pytest -q -p no:cacheprovider", "quando": [".py", "pyproject.toml"] },
       "gerar": [
@@ -69,6 +70,7 @@
       "logo": "M3.5 1.5h6l3 3v10h-9zM5.5 9.5l2 2 3.5-4",
       "exe": "Verificador.exe",
       "abrir": "Verificador.exe",
+      "rodar": { "venv": "requirements", "importa": "import fastapi, uvicorn, webview, fitz, docx, openpyxl, ezdxf", "cmd": "{venv}", "args": "app.py" },
       "fontes": ["exe\\Lancador.cs"],
       "testes": { "cmd": "{python}", "args": "-m pytest -q -p no:cacheprovider", "quando": [".py"] },
       "gerar": [

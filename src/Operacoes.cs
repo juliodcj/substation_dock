@@ -466,9 +466,9 @@ static class Operacoes
         }
         string fonte = Path.Combine(p.Pasta, tipo == "requirements" ? "requirements.txt" : "pyproject.toml");
         string marca = Path.Combine(p.Pasta, ".venv\\dock-dependencias.txt");
-        string assinatura = File.Exists(fonte) ? File.ReadAllText(fonte) : "";
+        // a pasta entra na assinatura: o pip install -e grava o caminho, e a pasta renomeada pede reinstalar
+        string assinatura = p.Pasta + "\n" + (File.Exists(fonte) ? File.ReadAllText(fonte) : "");
         try { if (File.ReadAllText(marca) == assinatura) return true; } catch { }
-        try { if (File.ReadAllText(Path.Combine(p.Pasta, ".venv\\painel-dependencias.txt")) == assinatura) return true; } catch { }
         string args = tipo == "requirements" ? "-m pip install --disable-pip-version-check -r requirements.txt" : "-m pip install --disable-pip-version-check -e \".[dev]\"";
         Nucleo.Escrever(p, "Instalando as dependências…", Classe.Normal);
         Func<string, bool> filtro = delegate (string l) { return !l.StartsWith("Requirement already satisfied") && !l.StartsWith("  "); };
@@ -624,6 +624,7 @@ static class Operacoes
 
     public static void Abrir(Programa p)
     {
+        if (p.Rodar != null) { RodarCodigo(p); return; }
         if (p.Exe != null)
         {
             // nunca abre um exe mais velho que o código: gera antes
@@ -643,6 +644,57 @@ static class Operacoes
         if (alvo == null) { AbrirPasta(p); return; }
         if (!File.Exists(alvo)) { Nucleo.Escrever(p, p.Abrir + " não existe na pasta.", Classe.Erro); return; }
         Iniciar(p, alvo);
+    }
+
+    static readonly List<Process> Rodando = new List<Process>();
+
+    /** Abre o programa direto do código da pasta (o do git, sempre o atual), sem exe. Prepara o .venv quando o
+        catálogo pede. A saída vai para um arquivo fora do OneDrive (redirecionada pelo cmd, para o programa não
+        depender do Dock aberto); se o programa termina com erro, o fim dela aparece no registro. */
+    static void RodarCodigo(Programa p)
+    {
+        Dictionary<string, object> r = p.Rodar;
+        string tipo = Json.Texto(r, "venv");
+        if (tipo != null && !Venv(p, tipo, Json.Texto(r, "importa"))) { Nucleo.Escrever(p, "Não abri: o ambiente Python não ficou pronto.", Classe.Erro); return; }
+        string cmd = Marcador(p, Json.Texto(r, "cmd")), args = Marcador(p, Json.Texto(r, "args") ?? "");
+        if (string.IsNullOrEmpty(cmd)) { Nucleo.Escrever(p, "O catálogo não diz como rodar " + p.Nome + ".", Classe.Erro); return; }
+        if (Path.IsPathRooted(cmd) && !File.Exists(cmd)) { Nucleo.Escrever(p, cmd + " não existe.", Classe.Erro); return; }
+
+        string pasta = Path.Combine(Path.GetTempPath(), "dock-saida");
+        Directory.CreateDirectory(pasta);
+        foreach (string f in Directory.GetFiles(pasta, "*.log"))
+        {
+            try { if (File.GetLastWriteTime(f) < DateTime.Now.AddDays(-7)) File.Delete(f); } catch { }
+        }
+        string log = Path.Combine(pasta, p.Id + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
+
+        ProcessStartInfo i = new ProcessStartInfo("cmd.exe", "/d /s /c \"\"" + cmd + "\" " + args + " > \"" + log + "\" 2>&1\"");
+        i.WorkingDirectory = p.Pasta;
+        i.UseShellExecute = false;
+        i.CreateNoWindow = true;
+        i.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
+        i.EnvironmentVariables["PYTHONUTF8"] = "1";
+        Process pr = new Process();
+        pr.StartInfo = i;
+        pr.EnableRaisingEvents = true;
+        pr.Exited += delegate
+        {
+            int codigo = -1;
+            try { codigo = pr.ExitCode; } catch { }
+            lock (Rodando) Rodando.Remove(pr);
+            pr.Dispose();
+            if (codigo == 0) return;
+            string fim = "";
+            try { string[] l = File.ReadAllLines(log, Encoding.UTF8); fim = string.Join("\n", l.Skip(Math.Max(0, l.Length - 15)).Select(x => x.TrimEnd()).ToArray()); } catch { }
+            if (fim.Length > 0) Nucleo.Escrever(p, fim, Classe.Normal);
+            Nucleo.Escrever(p, p.Nome + " fechou com erro (código " + codigo + "). Saída completa: " + log, Classe.Erro);
+            Nucleo.Avisa(p.Nome + " fechou com erro.", true);
+        };
+        try { pr.Start(); }
+        catch (Exception e) { Nucleo.Escrever(p, "Não abriu: " + e.Message, Classe.Erro); pr.Dispose(); return; }
+        lock (Rodando) Rodando.Add(pr);
+        Nucleo.Escrever(p, "Abrindo do código: " + Path.GetFileName(cmd) + " " + args, Classe.Normal);
+        Nucleo.Avisa(p.Nome + " aberto.", false);
     }
 
     static void Iniciar(Programa p, string arquivo)

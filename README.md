@@ -22,7 +22,7 @@ Para usar: abra o `Dock.exe`. Só abre uma janela do Dock por vez: abrir o exe d
 - **Atualizar** guarda antes o que só existe na pasta: commits que não estão no GitHub numa branch `backup/<data-hora>`, alterações no `git stash`. Depois põe a pasta na `main` do GitHub e devolve as alterações guardadas. Se a devolução der conflito, a pasta fica igual ao GitHub e as alterações continuam no stash (o Registro avisa). Pasta sem repositório, ou com repositório quebrado, vira **Reparar**.
 - **Enviar** recusa quando a pasta está atrás do GitHub ou em outra branch. Roda os testes do programa quando um arquivo mudado é do tipo que eles cobrem, gera o exe se ele estiver no git e velho, pede nome, e-mail, arquivos e mensagem e faz commit e push na `main`.
 - **Gerar** roda os passos do programa (venv, `pyinstaller`, `npm`, `csc`, cópia) e mostra a saída no Registro. Se o programa estiver aberto, pergunta antes de fechá-lo.
-- **Abrir** gera antes o exe quando o código é mais novo que ele.
+- **Abrir** roda o código da pasta, sem exe, nos programas que o catálogo diz como (`rodar`: Artemis e Verificador, pelo `.venv` da pasta, criado e posto em dia na hora). A saída vai para `%TEMP%\dock-saida`; se o programa fecha com erro, o fim dela aparece no registro. Nos outros com exe, Abrir gera antes o exe quando o código é mais novo que ele.
 
 ## O próprio Dock
 
@@ -40,7 +40,7 @@ O Dock é um cartão como os outros (`substation_dock`, repo `juliodcj/substatio
 
 ## Catálogo (`programas.json`)
 
-Cada programa tem `id`, `nome`, `tec`, `desc`, `repo`, `pastas` (nomes possíveis da pasta), `logo` (caminho SVG em caixa 16), `exe`, `abrir`, `processo` (para fechar antes de gerar), `fontes` e `ignorarFontes` (para saber se o exe está velho), `testes` (`cmd`, `args`, `quando`) e `gerar` (lista de passos: `venv`, `modulo`, `npm`, `icone`, `cmd`, `copiar`).
+Cada programa tem `id`, `nome`, `tec`, `desc`, `repo`, `pastas` (nomes possíveis da pasta), `logo` (caminho SVG em caixa 16), `exe`, `abrir`, `rodar` (abrir pelo código: `venv`, `importa`, `cmd`, `args`), `processo` (para fechar antes de gerar), `fontes` e `ignorarFontes` (para saber se o exe está velho), `testes` (`cmd`, `args`, `quando`) e `gerar` (lista de passos: `venv`, `modulo`, `npm`, `icone`, `cmd`, `copiar`).
 
 Marcadores nos comandos: `{raiz}` pasta do programa, `{tmp}` pasta temporária fora do OneDrive, `{venv}` python do `.venv`, `{python}` python instalado, `{csc}` compilador C#.
 

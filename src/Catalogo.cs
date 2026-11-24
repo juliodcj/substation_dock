@@ -26,6 +26,7 @@ class Programa
     public string Pasta;                    // caminho completo
     public List<string> Fontes = new List<string>(), IgnorarFontes = new List<string>();
     public Dictionary<string, object> Testes;
+    public Dictionary<string, object> Rodar;   // como abrir direto do código, sem exe (venv, importa, cmd, args)
     public List<Dictionary<string, object>> Gerar = new List<Dictionary<string, object>>();
     public bool Manual, NoCatalogo, EhDock;
 
@@ -73,6 +74,7 @@ static class Leitura
 
     public static Estado Executavel(Programa p)
     {
+        if (p.Rodar != null) return new Estado(Nivel.Neutro, "traco", "o código, sem exe");
         if (p.Exe == null) return new Estado(Nivel.Neutro, "traco", p.Abrir ?? "a pasta");
         if (!p.ExeExiste) return new Estado(Nivel.Alerta, "alerta", "não gerado");
         if (p.ExeVelho) return new Estado(Nivel.Alerta, "alerta", "código mais novo");
@@ -91,7 +93,7 @@ static class Leitura
         if (p.NoGit && (!p.TemGit || !p.RepoOk)) return new[] { "atualizar", "Reparar" };
         if (p.TemGit && (p.Atras > 0 || (p.RamoAtual != null && p.RamoAtual != p.Ramo && p.RamoAtual != "HEAD"))) return new[] { "atualizar", "Atualizar" };
         if (p.TemGit && p.SemEnviar > 0) return new[] { "enviar", "Enviar" };
-        if (p.Exe != null && p.Gerar.Count > 0 && (!p.ExeExiste || p.ExeVelho)) return new[] { "gerar", "Gerar exe" };
+        if (p.Rodar == null && p.Exe != null && p.Gerar.Count > 0 && (!p.ExeExiste || p.ExeVelho)) return new[] { "gerar", "Gerar exe" };
         return null;
     }
 
@@ -137,6 +139,7 @@ static class Leitura
     public static bool PodeAbrir(Programa p)
     {
         if (p.Ocupado != null || p.EhDock) return false;
+        if (p.Rodar != null) return true;
         if (p.Exe != null) return p.ExeExiste || p.Gerar.Count > 0;
         return true;
     }
@@ -332,6 +335,7 @@ static class Catalogo
             p.Fontes = Json.Textos(e, "fontes");
             p.IgnorarFontes = Json.Textos(e, "ignorarFontes");
             p.Testes = Json.Objeto(e.ContainsKey("testes") ? e["testes"] : null);
+            p.Rodar = Json.Objeto(e.ContainsKey("rodar") ? e["rodar"] : null);
             foreach (object o in Json.Lista(e, "gerar")) { Dictionary<string, object> s = Json.Objeto(o); if (s != null) p.Gerar.Add(s); }
             // a pasta com git de outro repositório não é este programa
             if (origem != null && p.Repo != null && !string.Equals(origem, p.Repo, StringComparison.OrdinalIgnoreCase)) p.Repo = origem;

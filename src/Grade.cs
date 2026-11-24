@@ -126,7 +126,7 @@ class Grade : Desenho
         linhas.Add(new[] { "GitHub" }); estados.Add(gh);
         string alt = Leitura.Alteracoes(p);
         if (alt != null) { linhas.Add(new[] { "Alterações" }); estados.Add(new Estado(Nivel.Alerta, "alerta", alt)); }
-        if (p.Exe != null) { linhas.Add(new[] { "Executável" }); estados.Add(Leitura.Executavel(p)); }
+        if (p.Exe != null && p.Rodar == null) { linhas.Add(new[] { "Executável" }); estados.Add(Leitura.Executavel(p)); }
         else { linhas.Add(new[] { "Abre" }); estados.Add(Leitura.Executavel(p)); }
         if (p.Ocupado != null && !p.NoGit) estados[estados.Count - 1] = new Estado(Nivel.Neutro, "carrega", p.Ocupado);
 
@@ -161,7 +161,7 @@ class Grade : Desenho
             int w = Desenhos.LarguraBotao("Abrir", "abrir", true);
             Rectangle b = new Rectangle(r.Right - Tema.E(14) - w, by, w, Tema.E(26));
             Desenhos.Botao(g, b, "Abrir", "abrir", Estilo.Normal, true, EmCima(id + ":abrir"), Apertada == id + ":abrir", pode, Tema.Superficie);
-            Registrar(id + ":abrir", b, delegate { Nucleo.Executar("abrir", p); }, p.Exe != null ? p.ExeNome : p.Abrir ?? "Abre a pasta", pode);
+            Registrar(id + ":abrir", b, delegate { Nucleo.Executar("abrir", p); }, p.Rodar != null ? "Abre o código, sem exe" : p.Exe != null ? p.ExeNome : p.Abrir ?? "Abre a pasta", pode);
         }
     }
 
