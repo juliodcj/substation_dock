@@ -17,7 +17,8 @@ class Telas : ApplicationContext
 
     public JanelaPrincipal Grande;
     public JanelaCompacta Pequena;
-    bool compacta, saindo;
+    bool compacta, saindo, naBandeja;
+    NotifyIcon bandeja;
     volatile bool sujo;
     readonly List<LinhaRegistro> pendentes = new List<LinhaRegistro>();
     readonly System.Windows.Forms.Timer relogio = new System.Windows.Forms.Timer();
@@ -32,19 +33,27 @@ class Telas : ApplicationContext
 
         Nucleo.Mudou += delegate { sujo = true; };
         Nucleo.NovaLinha += delegate (LinhaRegistro l) { lock (pendentes) pendentes.Add(l); };
-        Nucleo.Aviso += delegate (string t, bool e) { NaTela(delegate { Toast.Mostrar(Visivel, t, e); }); };
+        Nucleo.Aviso += delegate (string t, bool e)
+        {
+            NaTela(delegate
+            {
+                if (naBandeja) bandeja.ShowBalloonTip(3500, "Dock", t, e ? ToolTipIcon.Error : ToolTipIcon.Info);
+                else Toast.Mostrar(Visivel, t, e);
+            });
+        };
         Nucleo.Perguntar = delegate (string t, string x, string r)
         {
             bool sim = false;
-            NaTelaEspera(delegate { sim = Dialogos.Confirmar(Visivel, t, x, r, Estilo.Primario); });
+            NaTelaEspera(delegate { SairDaBandeja(); sim = Dialogos.Confirmar(Visivel, t, x, r, Estilo.Primario); });
             return sim;
         };
-        Nucleo.Avisar = delegate (string t, string x) { NaTelaEspera(delegate { Dialogos.Avisar(Visivel, t, x); }); };
+        Nucleo.Avisar = delegate (string t, string x) { NaTelaEspera(delegate { SairDaBandeja(); Dialogos.Avisar(Visivel, t, x); }); };
         Nucleo.PedirEnvio = delegate (Programa p, string n, string e)
         {
             Envio r = null;
             NaTelaEspera(delegate
             {
+                SairDaBandeja();
                 using (DialogoEnvio d = new DialogoEnvio(p, n, e))
                     if (d.ShowDialog(Visivel) == DialogResult.OK) r = d.Resultado;
             });
@@ -85,6 +94,7 @@ class Telas : ApplicationContext
             sujo = false;
             Grande.Atualizar();
             if (Pequena != null) Pequena.Atualizar();
+            if (naBandeja) bandeja.Text = TextoBandeja();
         }
         Grande.Animar();
         if (Pequena != null && Pequena.Visible) Pequena.Animar();
@@ -115,8 +125,55 @@ class Telas : ApplicationContext
         Nucleo.Cfg.Gravar();
     }
 
+    /** Esconde a vista compacta e deixa só o ícone na bandeja do Windows. */
+    public static void ParaBandeja()
+    {
+        Telas t = Atual;
+        if (t.Pequena == null || t.naBandeja) return;
+        if (t.bandeja == null)
+        {
+            t.bandeja = new NotifyIcon();
+            try { t.bandeja.Icon = new System.Drawing.Icon(t.Pequena.Icon, SystemInformation.SmallIconSize); } catch { }
+            t.bandeja.MouseClick += delegate (object o, MouseEventArgs e) { if (e.Button == MouseButtons.Left) TrazerParaFrente(); };
+            t.bandeja.MouseDown += delegate (object o, MouseEventArgs e) { if (e.Button == MouseButtons.Right) t.bandeja.ContextMenuStrip = MenuBandeja(); };
+        }
+        t.Pequena.GuardarPosicao();
+        t.bandeja.Text = t.TextoBandeja();
+        t.bandeja.Visible = true;
+        t.naBandeja = true;
+        t.Pequena.Hide();
+    }
+
+    static ContextMenuStrip MenuBandeja()
+    {
+        ContextMenuStrip m = Menus.Novo();
+        Menus.Acao(m, "dock", "Mostrar o Dock", null, true, false, TrazerParaFrente);
+        Menus.Acao(m, "verificar", "Verificar todos", null, !Nucleo.Verificando, false, delegate { Nucleo.VerificarTodos(true); });
+        Menus.Acao(m, "fechar", "Fechar o Dock", null, true, false, delegate { SairDaBandeja(); Atual.Pequena.Close(); });
+        return m;
+    }
+
+    /** Dica do ícone da bandeja: o mesmo resumo do rodapé da vista compacta (o Windows corta em 63 letras). */
+    string TextoBandeja()
+    {
+        int a = Nucleo.Programas.Count(Leitura.PedeAtencao);
+        string t = "Dock · " + (a == 0 ? "tudo em dia" : a + (a == 1 ? " pede atenção" : " pedem atenção"));
+        return t.Length > 63 ? t.Substring(0, 63) : t;
+    }
+
+    /** Volta da bandeja para a vista compacta (sem efeito fora da bandeja). */
+    public static void SairDaBandeja()
+    {
+        Telas t = Atual;
+        if (!t.naBandeja) return;
+        t.naBandeja = false;
+        t.bandeja.Visible = false;
+        if (t.compacta) t.Pequena.Show();
+    }
+
     public static void TrazerParaFrente()
     {
+        SairDaBandeja();
         Form f = Atual.Visivel;
         if (!f.Visible) f.Show();
         if (f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal;
@@ -147,6 +204,7 @@ class Telas : ApplicationContext
     {
         if (saindo) return;
         saindo = true;
+        if (bandeja != null) { bandeja.Visible = false; bandeja.Dispose(); }
         Grande.GuardarPosicao();
         if (Pequena != null) Pequena.GuardarPosicao();
         Nucleo.Cfg.Gravar();

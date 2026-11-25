@@ -110,7 +110,8 @@ class Lista : Desenho
         Tema.Icone(g, "dock", logo.X + logo.Width / 2f, logo.Y + logo.Height / 2f, Tema.E(14), Tema.CabSobreMarca, 1.8f);
         Tema.Texto(g, "Dock", Tema.F13s, Tema.CabTexto1, new Rectangle(logo.Right + Tema.E(8), 0, Tema.E(60), cab));
         Rectangle bFechar = new Rectangle(Width - Tema.E(4) - Tema.E(30), cy - Tema.E(15), Tema.E(30), Tema.E(30));
-        Rectangle bExp = new Rectangle(bFechar.X - Tema.E(30), bFechar.Y, Tema.E(30), Tema.E(30));
+        Rectangle bBand = new Rectangle(bFechar.X - Tema.E(30), bFechar.Y, Tema.E(30), Tema.E(30));
+        Rectangle bExp = new Rectangle(bBand.X - Tema.E(30), bFechar.Y, Tema.E(30), Tema.E(30));
         Rectangle bMenu = new Rectangle(bExp.X - Tema.E(30), bFechar.Y, Tema.E(30), Tema.E(30));
         Rectangle bVer = new Rectangle(bMenu.X - Tema.E(30), bFechar.Y, Tema.E(30), Tema.E(30));
         if (Nucleo.Verificando)
@@ -127,6 +128,8 @@ class Lista : Desenho
         Registrar("menu", bMenu, delegate { Menus.Mostrar(Menus.Principal(delegate { Dialogos.Adicionar(Janela); }, Telas.Alternar, true), PointToScreen(new Point(bMenu.Right, bMenu.Bottom + Tema.E(4))), true); }, "Menu", true);
         Desenhos.BotaoIcone(g, bExp, "expandir", EmCima("exp"), true, Tema.CabTexto2, Tema.CabTexto1, Tema.CabRealce);
         Registrar("exp", bExp, Telas.Alternar, "Dock expandido (Ctrl M)", true);
+        Desenhos.BotaoIcone(g, bBand, "bandeja", EmCima("band"), true, Tema.CabTexto2, Tema.CabTexto1, Tema.CabRealce);
+        Registrar("band", bBand, Telas.ParaBandeja, "Esconder na bandeja", true);
         Desenhos.BotaoIcone(g, bFechar, "fechar", EmCima("fechar"), true, Tema.CabTexto2, Tema.CabTexto1, Tema.CabRealce);
         Registrar("fechar", bFechar, delegate { Janela.Close(); }, "Fechar o Dock", true);
 
