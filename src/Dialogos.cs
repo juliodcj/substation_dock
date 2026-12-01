@@ -240,6 +240,8 @@ class DialogoEnvio : Formulario
         {
             msg = Linha("O que mudou", new Campo(null, null, true), Tema.E(72));
             Desenhos.Dica(msg.Caixa, "Ex.: corrige a tração do cabo no vão maior");
+            string rascunho = Operacoes.LerRascunho(p);
+            if (rascunho != null) msg.Text = rascunho.Replace("\n", "\r\n");
         }
         Fechar();
         CheckedListBox lst = lista; Campo mg = msg;
@@ -257,7 +259,11 @@ class DialogoEnvio : Formulario
             DialogResult = DialogResult.OK;
         };
         NovoBotao("Cancelar", Estilo.Normal, DialogResult.Cancel);
-        Shown += delegate { if (nome.Text.Length == 0) nome.Caixa.Focus(); else if (mg != null) mg.Caixa.Focus(); };
+        Shown += delegate
+        {
+            if (nome.Text.Length == 0) nome.Caixa.Focus();
+            else if (mg != null) { mg.Caixa.Focus(); mg.Caixa.Select(mg.Caixa.TextLength, 0); }   // o rascunho não fica selecionado
+        };
     }
 }
 

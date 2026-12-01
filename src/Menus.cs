@@ -55,7 +55,7 @@ static class Menus
             info.Add(new[] { "No GitHub", p.Remoto ?? "—" });
         }
         else if (p.Repo != null) info.Add(new[] { "GitHub", p.Repo });
-        if (p.Rodar != null) info.Add(new[] { "Abre", "o código, sem exe" });
+        if (Leitura.AbreDoCodigo(p)) info.Add(new[] { "Abre", "o código, sem exe" });
         if (p.Exe != null) info.Add(new[] { "Executável", p.ExeExiste ? p.ExeNome + " · " + p.ExeData.ToString("dd/MM HH:mm") : p.ExeNome + " · não gerado" });
         else info.Add(new[] { "Abre", p.Abrir ?? "a pasta" });
         m.Items.Add(new ItemInfo(info));
@@ -87,6 +87,7 @@ static class Menus
         Grupo(m, "Dock");
         Acao(m, "novo", "Adicionar programa…", "Ctrl+N", true, false, adicionar);
         Acao(m, "verificar", "Verificar todos", "F5", !Nucleo.Verificando, false, delegate { Nucleo.VerificarTodos(true); });
+        Acao(m, "atualizar", "Atualizar tudo", null, !Nucleo.AtualizandoTudo, false, Nucleo.AtualizarTudo);
         Acao(m, estaCompacto ? "expandir" : "compactar", estaCompacto ? "Dock expandido" : "Dock compacto", "Ctrl+M", true, false, compacto);
         Acao(m, "pasta", "Abrir a pasta Scripts", null, true, false, delegate { try { System.Diagnostics.Process.Start("explorer.exe", "\"" + Catalogo.Raiz + "\""); } catch { } });
         if (Nucleo.Ocultos.Count > 0)

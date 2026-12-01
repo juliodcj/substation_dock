@@ -74,7 +74,9 @@ static class Leitura
 
     public static Estado Executavel(Programa p)
     {
-        if (p.Rodar != null) return new Estado(Nivel.Neutro, "traco", "o código, sem exe");
+        if (p.Exe == null && p.Rodar != null) return new Estado(Nivel.Neutro, "traco", "o código, sem exe");
+        if (p.Rodar != null && p.Gerar.Count > 0 && (!p.ExeExiste || p.ExeVelho))
+            return new Estado(Nivel.Alerta, "alerta", (p.ExeExiste ? "código mais novo" : "não gerado") + " · abre do código");
         if (p.Exe == null) return new Estado(Nivel.Neutro, "traco", p.Abrir ?? "a pasta");
         if (!p.ExeExiste) return new Estado(Nivel.Alerta, "alerta", "não gerado");
         if (p.ExeVelho) return new Estado(Nivel.Alerta, "alerta", "código mais novo");
@@ -92,21 +94,30 @@ static class Leitura
     {
         if (p.NoGit && (!p.TemGit || !p.RepoOk)) return new[] { "atualizar", "Reparar" };
         if (p.TemGit && (p.Atras > 0 || (p.RamoAtual != null && p.RamoAtual != p.Ramo && p.RamoAtual != "HEAD"))) return new[] { "atualizar", "Atualizar" };
-        if (p.TemGit && p.SemEnviar > 0) return new[] { "enviar", "Enviar" };
-        if (p.Rodar == null && p.Exe != null && p.Gerar.Count > 0 && (!p.ExeExiste || p.ExeVelho)) return new[] { "gerar", "Gerar exe" };
+        if (p.TemGit && (p.SemEnviar > 0 || p.Mudancas.Count > 0)) return new[] { "enviar", "Enviar" };
+        if (ExePorGerar(p)) return new[] { "gerar", "Gerar exe" };
         return null;
     }
 
+    /** O exe falta ou está mais velho que o código, e o catálogo sabe gerá-lo. */
+    public static bool ExePorGerar(Programa p)
+    {
+        return p.Exe != null && p.Gerar.Count > 0 && (!p.ExeExiste || p.ExeVelho);
+    }
+
+    /** Algo a fazer: atrás ou à frente do GitHub, alterações na pasta, exe por gerar. */
     public static bool PedeAtencao(Programa p)
     {
         Nivel g = GitHub(p).Nivel;
-        return g == Nivel.Alerta || g == Nivel.Erro || Executavel(p).Nivel == Nivel.Alerta;
+        return g == Nivel.Alerta || g == Nivel.Erro || Sugerida(p) != null || Executavel(p).Nivel == Nivel.Alerta;
     }
 
     public static Estado Pior(Programa p)
     {
         Estado a = GitHub(p), b = Executavel(p);
-        return Estado.Peso(a.Nivel) >= Estado.Peso(b.Nivel) ? a : b;
+        Estado w = Estado.Peso(a.Nivel) >= Estado.Peso(b.Nivel) ? a : b;
+        if (p.Mudancas.Count > 0 && Estado.Peso(w.Nivel) < Estado.Peso(Nivel.Alerta)) w = new Estado(Nivel.Alerta, "alerta", Plural(p.Mudancas.Count, "arquivo alterado", "arquivos alterados"));
+        return w;
     }
 
     /** O símbolo da marca no canto do logo, ou null quando nada pede ação. */
@@ -134,6 +145,12 @@ static class Leitura
         Nivel n = w.Nivel == Nivel.Ok || w.Nivel == Nivel.Neutro ? Nivel.Alerta : w.Nivel;
         string ic = n == Nivel.Acento ? "frente" : n == Nivel.Erro ? "erro" : g.Icone == "atras" ? "atras" : "alerta";
         return new Estado(n, ic, string.Join(" · ", partes.ToArray()));
+    }
+
+    /** Abre do código quando o catálogo sabe rodar e o exe falta ou está mais velho que o código. */
+    public static bool AbreDoCodigo(Programa p)
+    {
+        return p.Rodar != null && (p.Exe == null || !p.ExeExiste || p.ExeVelho);
     }
 
     public static bool PodeAbrir(Programa p)

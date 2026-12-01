@@ -173,6 +173,56 @@ static class Nucleo
 
     public static bool Verificando { get { return verificando != 0; } }
 
+    static int pondoEmDia;
+    public static bool AtualizandoTudo { get { return pondoEmDia != 0; } }
+
+    /** Quantos têm uma ação sugerida (pela última consulta). */
+    public static int Pendentes { get { return Programas.Count(p => Leitura.Sugerida(p) != null); } }
+
+    /** Atualizar tudo: um programa de cada vez (as perguntas e o envio aparecem um por vez), o Dock por último.
+        Cada um busca no GitHub e faz o que pede: reparar ou atualizar, enviar, gerar o exe. */
+    public static void AtualizarTudo()
+    {
+        if (Interlocked.CompareExchange(ref pondoEmDia, 1, 0) != 0) return;
+        List<Programa> l = Programas.OrderBy(p => p.EhDock ? 1 : 0).ToList();
+        Disparar();
+        Thread t = new Thread(delegate ()
+        {
+            List<string> faltam = new List<string>();
+            try
+            {
+                while (Verificando) Thread.Sleep(200);
+                Escrever(null, "Atualizar tudo: " + l.Count + (l.Count == 1 ? " programa." : " programas."), Classe.Normal);
+                foreach (Programa p in l)
+                {
+                    // espera a operação que o programa já estiver fazendo
+                    while (true) { lock (p) { if (p.Ocupado == null) { p.Ocupado = "consultando…"; break; } } Thread.Sleep(200); }
+                    Disparar();
+                    try { Operacoes.PorEmDia(p); }
+                    catch (Exception e) { Escrever(p, "Erro: " + e.Message, Classe.Erro); }
+                    finally
+                    {
+                        try { Operacoes.Situacao(p); } catch { }
+                        p.Ocupado = null;
+                        Disparar();
+                    }
+                    if (Leitura.Sugerida(p) != null) faltam.Add(p.Nome);
+                }
+                Consultado = DateTime.Now;
+            }
+            finally { pondoEmDia = 0; Disparar(); }
+            if (faltam.Count == 0) { Escrever(null, "Tudo em dia.", Classe.Ok); Avisa("Tudo em dia.", false); }
+            else
+            {
+                Escrever(null, "Ficou pendente: " + string.Join(", ", faltam.ToArray()) + ".", Classe.Alerta);
+                Avisa(faltam.Count == 1 ? faltam[0] + " ficou pendente." : faltam.Count + " programas ficaram pendentes.", true);
+            }
+        });
+        t.IsBackground = true;
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+    }
+
     static bool EstaOculto(Programa p) { return !p.EhDock && Cfg.Tirados.Contains(p.Pasta, StringComparer.OrdinalIgnoreCase); }
 
     /** Oculta o programa (a pasta continua no disco e no catálogo). */

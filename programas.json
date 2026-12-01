@@ -89,6 +89,7 @@
       "pastas": ["substation_zeus"],
       "logo": "M9 1.5 3.5 9h4L7 14.5 12.5 7h-4z",
       "abrir": "zeus.bat",
+      "rodar": { "venv": "pyproject", "importa": "import zeus, PySide6, ezdxf, numpy, scipy", "cmd": "{venv}", "args": "-m zeus" },
       "testes": { "cmd": "{venv}", "args": "-m pytest -q -p no:cacheprovider", "quando": [".py", "pyproject.toml"] }
     },
     {

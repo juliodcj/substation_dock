@@ -411,6 +411,7 @@ static class Operacoes
             string msg = Path.Combine(tmp, "mensagem.txt");
             File.WriteAllText(msg, env.Mensagem.Trim() + "\n", new UTF8Encoding(false));
             if (!GitMostrando(p, "commit -q -F \"" + msg + "\"")) return;
+            ApagarRascunho(p);   // a mensagem já está no commit
         }
         if (!GitMostrando(p, "push origin HEAD:" + p.Ramo))
         {
@@ -420,6 +421,31 @@ static class Operacoes
         }
         Nucleo.Escrever(p, "Enviado para a " + p.Ramo + ": " + p.RepoWeb + "/commits/" + p.Ramo, Classe.Ok);
         Nucleo.Avisa(p.Nome + " enviado ao GitHub.", false);
+    }
+
+    // ---------- rascunho da mensagem de envio ----------
+    // Quem mexe no código (em geral uma sessão do Claude) acrescenta em .git/dock-mensagem.txt uma linha dizendo o que
+    // mudou para quem usa. Fica dentro do .git: nunca vai para o GitHub. O Enviar preenche "O que mudou" com ele e o
+    // apaga depois do commit.
+
+    static string Rascunho(Programa p) { return Path.Combine(p.Pasta, ".git\\dock-mensagem.txt"); }
+
+    /** O rascunho sem linhas vazias nem comentários (#), ou null. */
+    public static string LerRascunho(Programa p)
+    {
+        try
+        {
+            string a = Rascunho(p);
+            if (!File.Exists(a)) return null;
+            string[] l = File.ReadAllLines(a, Encoding.UTF8).Select(x => x.Trim()).Where(x => x.Length > 0 && !x.StartsWith("#")).ToArray();
+            return l.Length == 0 ? null : string.Join("\n", l);
+        }
+        catch { return null; }
+    }
+
+    static void ApagarRascunho(Programa p)
+    {
+        try { if (File.Exists(Rascunho(p))) File.Delete(Rascunho(p)); } catch { }
     }
 
     // ---------- Python ----------
@@ -620,11 +646,54 @@ static class Operacoes
         return true;
     }
 
+    // ---------- atualizar tudo ----------
+
+    static void Fazendo(Programa p, string rotulo) { p.Ocupado = rotulo; Nucleo.Disparar(); }
+
+    /** Atualizar tudo, para um programa: busca no GitHub e faz o que a situação pede, na ordem: reparar ou
+        atualizar, enviar, gerar o exe. Cada passo pergunta o que já perguntaria sozinho. */
+    public static void PorEmDia(Programa p)
+    {
+        if (p.TemGit && RepoValido(p)) Verificar(p, false);
+        Situacao(p);
+        string[] s = Leitura.Sugerida(p);
+        if (s == null) return;
+        bool atualizou = false;
+        if (s[0] == "atualizar")
+        {
+            Fazendo(p, "atualizando…");
+            Atualizar(p);
+            Situacao(p);
+            atualizou = true;
+            s = Leitura.Sugerida(p);
+            if (s != null && s[0] == "atualizar") return;   // cancelado ou sem acesso: o resto pede a pasta em dia
+        }
+        if (s != null && s[0] == "enviar")
+        {
+            Fazendo(p, "enviando…");
+            Enviar(p);
+            Situacao(p);
+        }
+        // o Dock recém-atualizado já trouxe o Dock.exe do GitHub
+        if (Leitura.ExePorGerar(p) && !(p.EhDock && atualizou))
+        {
+            Fazendo(p, "gerando…");
+            Gerar(p, p.EhDock);
+        }
+    }
+
     // ---------- abrir ----------
 
     public static void Abrir(Programa p)
     {
-        if (p.Rodar != null) { RodarCodigo(p); return; }
+        // o exe em dia abre mais rápido; sem ele (ou velho), o código da pasta, sem esperar gerar
+        if (p.Rodar != null)
+        {
+            SituacaoExe(p);
+            if (Leitura.AbreDoCodigo(p)) { RodarCodigo(p); return; }
+            Iniciar(p, p.ExeCaminho);
+            return;
+        }
         if (p.Exe != null)
         {
             // nunca abre um exe mais velho que o código: gera antes

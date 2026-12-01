@@ -61,6 +61,7 @@ Leia `../manual/interface.md` antes de mexer em qualquer coisa que apareça na t
 
 - Commit e push só quando o usuário pedir. Mensagem em português: o que mudou para quem usa, na primeira linha.
 - Direto na `main`. O `Dock.exe` vai junto quando o código mudou.
+- Terminou uma mudança que vai para o GitHub: acrescente em `.git/dock-mensagem.txt` (crie se não existir; nunca apague o que já está lá) uma linha dizendo o que mudou para quem usa, como a primeira linha de um commit. O Dock preenche "O que mudou" do Enviar com ela e apaga o arquivo depois do commit. Não vale para quem commita direto: aí a mensagem vai no commit.
 - Nunca vão para o git: dado de cliente, PDF, DWG, DOCX, MSG, arquivos de projeto reais.
 
 ## Antes de commitar

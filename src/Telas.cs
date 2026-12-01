@@ -149,6 +149,7 @@ class Telas : ApplicationContext
         ContextMenuStrip m = Menus.Novo();
         Menus.Acao(m, "dock", "Mostrar o Dock", null, true, false, TrazerParaFrente);
         Menus.Acao(m, "verificar", "Verificar todos", null, !Nucleo.Verificando, false, delegate { Nucleo.VerificarTodos(true); });
+        Menus.Acao(m, "atualizar", "Atualizar tudo", null, !Nucleo.AtualizandoTudo, false, Nucleo.AtualizarTudo);
         Menus.Acao(m, "fechar", "Fechar o Dock", null, true, false, delegate { SairDaBandeja(); Atual.Pequena.Close(); });
         return m;
     }

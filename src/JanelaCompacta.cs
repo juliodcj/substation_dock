@@ -140,8 +140,16 @@ class Lista : Desenho
         int a = l.Count(Leitura.PedeAtencao);
         string esq = a == 0 ? "tudo em dia" : a + (a == 1 ? " pede atenção" : " pedem atenção");
         Tema.Texto(g, esq, Tema.F11s, a == 0 ? Tema.Texto3 : Tema.Alerta, new Rectangle(Tema.E(12), rr.Y, Width / 2, rod));
+        // Atualizar tudo, à direita do rodapé; a hora da consulta logo antes
+        int pend = Nucleo.Pendentes;
+        bool rodando = Nucleo.AtualizandoTudo;
+        string rot = rodando ? "Atualizando tudo…" : "Atualizar tudo";
+        int wb = Desenhos.LarguraBotao(rot, null, true);
+        Rectangle bt = new Rectangle(Width - Tema.E(4) - wb, rr.Y + (rod - Tema.E(22)) / 2, wb, Tema.E(22));
+        Desenhos.Botao(g, bt, rot, null, pend > 0 ? Estilo.Sugerida : Estilo.Normal, true, EmCima("tudo"), Apertada == "tudo", !rodando, Tema.Realce);
+        Registrar("tudo", bt, delegate { Nucleo.AtualizarTudo(); }, "Busca no GitHub e, em cada programa, atualiza, envia e gera o exe", !rodando);
         string dir = Nucleo.Verificando ? "consultando…" : Nucleo.Consultado == DateTime.MinValue ? "" : (Nucleo.SemRede ? "sem acesso · " : "") + Nucleo.Consultado.ToString("HH:mm");
-        Tema.Texto(g, dir, Tema.F11, Tema.Texto3, new Rectangle(0, rr.Y, Width - Tema.E(12), rod), TextFormatFlags.Right);
+        Tema.Texto(g, dir, Tema.F11, Tema.Texto3, new Rectangle(0, rr.Y, bt.X - Tema.E(8), rod), TextFormatFlags.Right);
     }
 
     void LinhaPrograma(Graphics g, Programa p, int i, Rectangle r)

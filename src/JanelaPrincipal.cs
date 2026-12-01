@@ -15,6 +15,8 @@ class JanelaPrincipal : Form
     readonly RichTextBox registro = new RichTextBox();
     readonly BarraStatus status = new BarraStatus();
     bool soAtencao;
+    // aberto ou não: registro.Visible mente enquanto a janela está escondida (é falso antes de ela aparecer)
+    bool regAberto = Nucleo.Cfg.Registro;
 
     public JanelaPrincipal()
     {
@@ -51,7 +53,7 @@ class JanelaPrincipal : Form
         registro.BackColor = Tema.Superficie;
         registro.WordWrap = false;
         registro.DetectUrls = false;
-        registro.Visible = Nucleo.Cfg.Registro;
+        registro.Visible = regAberto;
 
         Controls.Add(grade);
         Controls.Add(topo);
@@ -67,9 +69,9 @@ class JanelaPrincipal : Form
         topo.Filtro = delegate (bool a) { soAtencao = a; Atualizar(); };
         grade.PedirMenu += delegate (Programa p, Point pt) { Menus.Mostrar(Menus.Programa(p, this), pt, true); };
         grade.Adicionar += AdicionarPrograma;
-        barraReg.Alternar = delegate { MostrarRegistro(!registro.Visible); };
+        barraReg.Alternar = delegate { MostrarRegistro(!regAberto); };
         barraReg.Limpar = delegate { Nucleo.LimparRegistro(); registro.Clear(); };
-        barraReg.Aberto = registro.Visible;
+        barraReg.Aberto = regAberto;
         RefazerRegistro();
     }
 
@@ -77,7 +79,8 @@ class JanelaPrincipal : Form
 
     public void MostrarRegistro(bool sim)
     {
-        if (registro.Visible == sim) return;
+        if (regAberto == sim) return;
+        regAberto = sim;
         registro.Visible = sim;
         barraReg.Aberto = sim;
         barraReg.Invalidate();
@@ -162,7 +165,7 @@ class JanelaPrincipal : Form
         registro.ResumeLayout();
         barraReg.Invalidate();
         // uma operação começou a escrever: o registro abre sozinho
-        if (!registro.Visible && linhas.Any(x => x.Classe == Classe.Cmd || x.Classe == Classe.Erro)) MostrarRegistro(true);
+        if (!regAberto && linhas.Any(x => x.Classe == Classe.Cmd || x.Classe == Classe.Erro)) MostrarRegistro(true);
     }
 
     Font monoNegrito;
@@ -308,6 +311,14 @@ class Topo : Desenho
         g.Clear(Tema.Fundo);
         int x = Tema.E(20);
         Tema.Texto(g, "Programas", Tema.F20s, Tema.Texto1, new Rectangle(x, Tema.E(16), Width / 2, Tema.E(28)));
+
+        // Atualizar tudo, ao lado do título: em destaque quando algum programa tem o que fazer
+        int pend = Nucleo.Pendentes;
+        bool rodando = Nucleo.AtualizandoTudo;
+        string rot = rodando ? "Atualizando tudo…" : pend > 0 ? "Atualizar tudo · " + pend : "Atualizar tudo";
+        Rectangle bt = new Rectangle(x + Tema.Largura("Programas", Tema.F20s) + Tema.E(16), Tema.E(17), Desenhos.LarguraBotao(rot, "atualizar", true), Tema.E(26));
+        Desenhos.Botao(g, bt, rot, "atualizar", pend > 0 ? Estilo.Sugerida : Estilo.Normal, true, EmCima("tudo"), Apertada == "tudo", !rodando, Tema.Fundo);
+        Registrar("tudo", bt, delegate { Nucleo.AtualizarTudo(); }, "Busca no GitHub e, em cada programa, atualiza, envia e gera o exe", !rodando);
         Tema.Texto(g, Meta, Tema.F12, Tema.Texto3, new Rectangle(x, Tema.E(44), Busca.Left - x - Tema.E(12), Tema.E(18)));
 
         // segmentado
