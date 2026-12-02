@@ -119,7 +119,17 @@
       "repo": "juliodcj/emissor",
       "pastas": ["emissor"],
       "logo": "M4 6V1.5h8V6M4 11.5H2V6h12v5.5h-2M4 9.5h8v5H4z",
-      "abrir": "plotar.bat"
+      "exe": "Emissor.exe",
+      "abrir": "plotar.bat",
+      "processo": "Emissor",
+      "fontes": ["emissor.py", "lisp", "carimbo", "requirements.txt"],
+      "gerar": [
+        { "venv": "requirements", "importa": "import pymupdf" },
+        { "modulo": "PyInstaller", "pip": "pyinstaller" },
+        { "icone": "{tmp}\\emissor.ico" },
+        { "cmd": "{venv}", "args": "-m PyInstaller --noconfirm --clean --onefile --console --name Emissor --icon \"{tmp}\\emissor.ico\" --add-data \"{raiz}\\lisp;lisp\" --add-data \"{raiz}\\carimbo;carimbo\" --distpath \"{tmp}\\dist\" --workpath \"{tmp}\\build\" --specpath \"{tmp}\" \"{raiz}\\emissor.py\"", "minutos": 20, "resumo": "pyinstaller" },
+        { "copiar": "{tmp}\\dist\\Emissor.exe", "para": "Emissor.exe" }
+      ]
     },
     {
       "id": "padronizador",

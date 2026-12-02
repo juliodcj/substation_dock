@@ -15,8 +15,12 @@ static class Operacoes
 {
     // ---------- execução de comandos ----------
 
+    /** Código de saída quando o tempo-limite estoura: diferente de qualquer falha
+        do comando, para quem chama poder dizer "interrompido" e não "falhou". */
+    public const int TempoEsgotado = -2;
+
     /** Roda um comando na pasta do programa. As linhas em que `filtro` diz sim vão para o registro.
-        `minutos` 0 = 10. Devolve o código de saída (-1 se não rodou ou estourou o tempo). */
+        `minutos` 0 = 10. Devolve o código de saída (-1 se não rodou, TempoEsgotado se estourou o tempo). */
     public static int Executar(Programa p, string arquivo, string args, Func<string, bool> filtro, StringBuilder saida, int minutos)
     {
         if (filtro != null) Nucleo.Escrever(p, Path.GetFileNameWithoutExtension(arquivo) + " " + args, Classe.Cmd);
@@ -53,7 +57,7 @@ static class Operacoes
             {
                 try { pr.Kill(); } catch { }
                 Nucleo.Escrever(p, "Tempo esgotado: " + Path.GetFileName(arquivo) + " interrompido.", Classe.Erro);
-                return -1;
+                return TempoEsgotado;
             }
             pr.WaitForExit();
             return pr.ExitCode;
@@ -345,6 +349,8 @@ static class Operacoes
                 .Replace("{python}", py ?? "python").Replace("{csc}", csc ?? "csc");
     }
 
+    const int MinutosDosTestes = 10;
+
     static bool TestesPassam(Programa p)
     {
         Dictionary<string, object> t = p.Testes;
@@ -357,8 +363,12 @@ static class Operacoes
         Nucleo.Escrever(p, "Rodando os testes…", Classe.Normal);
         StringBuilder s = new StringBuilder();
         int r = Executar(p, Marcador(p, cmd), Marcador(p, Json.Texto(t, "args") ?? ""),
-            delegate (string l) { return Regex.IsMatch(l, "passed|failed|error|FAILED|ERROR|Tests|✓|×", RegexOptions.IgnoreCase); }, s, 10);
+            delegate (string l) { return Regex.IsMatch(l, "passed|failed|error|FAILED|ERROR|Tests|✓|×", RegexOptions.IgnoreCase); }, s, MinutosDosTestes);
         if (r == 0) { Nucleo.Escrever(p, "Testes passaram.", Classe.Ok); return true; }
+        if (r == TempoEsgotado)
+            return Nucleo.Perguntar("Testes de " + p.Nome + " interrompidos",
+                "Os testes passaram de " + MinutosDosTestes + " minutos e foram interrompidos antes do fim: não há resultado, nem de falha.\n\nEnviar mesmo assim?",
+                "Enviar mesmo assim");
         string[] ult = s.ToString().TrimEnd().Split('\n');
         Nucleo.Escrever(p, string.Join("\n", ult.Skip(Math.Max(0, ult.Length - 20)).Select(x => x.TrimEnd()).ToArray()), Classe.Normal);
         return Nucleo.Perguntar("Os testes de " + p.Nome + " falharam", "O registro mostra o que falhou.\n\nEnviar mesmo assim?", "Enviar mesmo assim");
