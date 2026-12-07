@@ -696,24 +696,19 @@ static class Operacoes
 
     public static void Abrir(Programa p)
     {
-        // o exe em dia abre mais rápido; sem ele (ou velho), o código da pasta, sem esperar gerar
-        if (p.Rodar != null)
-        {
-            SituacaoExe(p);
-            if (Leitura.AbreDoCodigo(p)) { RodarCodigo(p); return; }
-            Iniciar(p, p.ExeCaminho);
-            return;
-        }
+        // tem exe: abre ele na hora, sem conferir o código nem gerar antes
+        if (p.Exe != null && File.Exists(p.ExeCaminho)) { Iniciar(p, p.ExeCaminho); return; }
+        // sem exe: o código da pasta, sem esperar gerar
+        if (p.Rodar != null) { RodarCodigo(p); return; }
         if (p.Exe != null)
         {
-            // nunca abre um exe mais velho que o código: gera antes
             SituacaoExe(p);
-            if ((!p.ExeExiste || p.ExeVelho) && p.Gerar.Count > 0)
+            if (!p.ExeExiste && p.Gerar.Count > 0)
             {
-                Nucleo.Escrever(p, p.ExeExiste ? p.ExeNome + " é mais velho que o código: gerando antes de abrir." : p.ExeNome + " ainda não existe: gerando antes de abrir.", Classe.Alerta);
+                Nucleo.Escrever(p, p.ExeNome + " ainda não existe: gerando antes de abrir.", Classe.Alerta);
                 p.Ocupado = "gerando…";
                 Nucleo.Disparar();
-                if (!Gerar(p, false)) { Nucleo.Escrever(p, "Não abri: o exe da pasta é de uma versão antiga.", Classe.Erro); return; }
+                if (!Gerar(p, false)) { Nucleo.Escrever(p, "Não abri: não consegui gerar o exe.", Classe.Erro); return; }
             }
             if (!File.Exists(p.ExeCaminho)) { Nucleo.Escrever(p, p.ExeNome + " não existe.", Classe.Erro); return; }
             Iniciar(p, p.ExeCaminho);

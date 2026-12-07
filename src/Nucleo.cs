@@ -119,7 +119,12 @@ static class Nucleo
         if (p == null) return;
         switch (acao)
         {
-            case "abrir": if (Leitura.PodeAbrir(p)) Rodar(p, "abrindo…", delegate { Operacoes.Abrir(p); }, null); break;
+            case "abrir":
+                if (!Leitura.PodeAbrir(p)) break;
+                // com exe: só abre, sem "abrindo…" nem ler a situação do git depois
+                if (p.Exe != null && p.ExeExiste) ThreadPool.QueueUserWorkItem(delegate { Operacoes.Abrir(p); });
+                else Rodar(p, "abrindo…", delegate { Operacoes.Abrir(p); }, null);
+                break;
             case "atualizar": Rodar(p, "atualizando…", delegate { Operacoes.Atualizar(p); }, null); break;
             case "enviar": Rodar(p, "enviando…", delegate { Operacoes.Enviar(p); }, null); break;
             case "gerar": Rodar(p, "gerando…", delegate { if (Operacoes.Gerar(p, true)) Avisa(p.ExeNome + " gerado.", false); }, null); break;

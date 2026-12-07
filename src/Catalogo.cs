@@ -75,8 +75,8 @@ static class Leitura
     public static Estado Executavel(Programa p)
     {
         if (p.Exe == null && p.Rodar != null) return new Estado(Nivel.Neutro, "traco", "o código, sem exe");
-        if (p.Rodar != null && p.Gerar.Count > 0 && (!p.ExeExiste || p.ExeVelho))
-            return new Estado(Nivel.Alerta, "alerta", (p.ExeExiste ? "código mais novo" : "não gerado") + " · abre do código");
+        if (p.Rodar != null && p.Gerar.Count > 0 && !p.ExeExiste)
+            return new Estado(Nivel.Alerta, "alerta", "não gerado · abre do código");
         if (p.Exe == null) return new Estado(Nivel.Neutro, "traco", p.Abrir ?? "a pasta");
         if (!p.ExeExiste) return new Estado(Nivel.Alerta, "alerta", "não gerado");
         if (p.ExeVelho) return new Estado(Nivel.Alerta, "alerta", "código mais novo");
@@ -147,10 +147,10 @@ static class Leitura
         return new Estado(n, ic, string.Join(" · ", partes.ToArray()));
     }
 
-    /** Abre do código quando o catálogo sabe rodar e o exe falta ou está mais velho que o código. */
+    /** Abre do código quando o catálogo sabe rodar e não há exe. Com exe, abre o exe (mesmo velho). */
     public static bool AbreDoCodigo(Programa p)
     {
-        return p.Rodar != null && (p.Exe == null || !p.ExeExiste || p.ExeVelho);
+        return p.Rodar != null && (p.Exe == null || !p.ExeExiste);
     }
 
     public static bool PodeAbrir(Programa p)
