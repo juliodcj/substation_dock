@@ -119,16 +119,18 @@
       "repo": "juliodcj/emissor",
       "pastas": ["emissor"],
       "logo": "M4 6V1.5h8V6M4 11.5H2V6h12v5.5h-2M4 9.5h8v5H4z",
-      "exe": "Emissor.exe",
+      "exe": "emissor_completo.exe",
       "abrir": "plotar.bat",
-      "processo": "Emissor",
-      "fontes": ["emissor.py", "lisp", "carimbo", "requirements.txt"],
+      "processo": "emissor_completo",
+      "fontes": ["emissor.py", "emissor_cv.py", "lisp", "carimbo", "requirements.txt"],
       "gerar": [
         { "venv": "requirements", "importa": "import pymupdf" },
         { "modulo": "PyInstaller", "pip": "pyinstaller" },
         { "icone": "{tmp}\\emissor.ico" },
-        { "cmd": "{venv}", "args": "-m PyInstaller --noconfirm --clean --onefile --console --name Emissor --icon \"{tmp}\\emissor.ico\" --add-data \"{raiz}\\lisp;lisp\" --add-data \"{raiz}\\carimbo;carimbo\" --distpath \"{tmp}\\dist\" --workpath \"{tmp}\\build\" --specpath \"{tmp}\" \"{raiz}\\emissor.py\"", "minutos": 20, "resumo": "pyinstaller" },
-        { "copiar": "{tmp}\\dist\\Emissor.exe", "para": "Emissor.exe" }
+        { "cmd": "{venv}", "args": "-m PyInstaller --noconfirm --clean --onefile --console --name emissor_completo --icon \"{tmp}\\emissor.ico\" --add-data \"{raiz}\\lisp;lisp\" --add-data \"{raiz}\\carimbo;carimbo\" --distpath \"{tmp}\\dist\" --workpath \"{tmp}\\build\" --specpath \"{tmp}\" \"{raiz}\\emissor.py\"", "minutos": 20, "resumo": "pyinstaller" },
+        { "copiar": "{tmp}\\dist\\emissor_completo.exe", "para": "emissor_completo.exe" },
+        { "cmd": "{venv}", "args": "-m PyInstaller --noconfirm --clean --onefile --console --name emissor_cv --icon \"{tmp}\\emissor.ico\" --add-data \"{raiz}\\carimbo;carimbo\" --distpath \"{tmp}\\dist\" --workpath \"{tmp}\\build_cv\" --specpath \"{tmp}\" \"{raiz}\\emissor_cv.py\"", "minutos": 20, "resumo": "pyinstaller" },
+        { "copiar": "{tmp}\\dist\\emissor_cv.exe", "para": "emissor_cv.exe" }
       ]
     },
     {
