@@ -103,7 +103,8 @@ static class Operacoes
             List<Mudanca> mud = new List<Mudanca>();
             if (p.RepoOk)
             {
-                p.RamoAtual = Git(p, "rev-parse --abbrev-ref HEAD");
+                // repositório ainda sem commit: o rev-parse falha, mas a branch já tem nome
+                p.RamoAtual = Git(p, "rev-parse --abbrev-ref HEAD") ?? Git(p, "symbolic-ref --short HEAD");
                 p.Local = Git(p, "log -1 --format=\"%h · %cd\" --date=format:\"%d/%m %H:%M\" HEAD");
                 p.Remoto = Git(p, "log -1 --format=\"%h · %cd\" --date=format:\"%d/%m %H:%M\" origin/" + p.Ramo);
                 p.RemotoOk = p.Remoto != null;
@@ -117,7 +118,7 @@ static class Operacoes
                     p.Frente = f; p.Atras = a;
                 }
                 // commits que não estão em nenhuma branch do GitHub
-                p.SemEnviar = p.RemotoOk ? Contar(p, "rev-list --count HEAD --not --remotes=origin") : p.Frente;
+                p.SemEnviar = Contar(p, "rev-list --count HEAD --not --remotes=origin");
                 mud = LerMudancas(p);
             }
             p.Mudancas = mud;
@@ -231,6 +232,12 @@ static class Operacoes
         if (p.RepoUrl != null) Git(p, "remote set-url origin \"" + p.RepoUrl + "\"");
         if (!GitMostrando(p, "fetch origin --prune")) { Nucleo.Escrever(p, "Sem acesso ao GitHub.", Classe.Erro); Nucleo.Avisa("Sem acesso ao GitHub.", true); return; }
         Situacao(p);
+        if (!p.RemotoOk)
+        {
+            // repositório novo: não há versão para trazer, e seguir guardaria as alterações no stash à toa
+            Nucleo.Escrever(p, "O GitHub ainda não tem a " + p.Ramo + " de " + p.Nome + ": não há o que atualizar. O primeiro Enviar cria.", Classe.Alerta);
+            return;
+        }
         if (p.Atras == 0 && p.SemEnviar == 0 && p.RamoAtual == p.Ramo) { Nucleo.Escrever(p, "Em dia com o GitHub.", Classe.Ok); return; }
 
         string marca = DateTime.Now.ToString("yyyyMMdd-HHmmss");
