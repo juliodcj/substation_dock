@@ -31,6 +31,7 @@ static class Icones
         { "traco", "M4 8h8" },
         { "bandeja", "M3.5 12.5h9" },
         { "mais", "M3.5 8h.01M8 8h.01M12.5 8h.01" },
+        { "iniciar", "M8 1.5v6M4.8 3.8a5.5 5.5 0 1 0 6.4 0" },
         { "compactar", "M2.5 10.5h11v3h-11zM5 7.5 8 4.5l3 3" },
         { "expandir", "M2 2.5h12v11H2zM2 5.5h12" },
         { "seta", "M4.5 6.5 8 10l3.5-3.5" },

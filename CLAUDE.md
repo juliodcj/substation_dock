@@ -39,6 +39,7 @@ C# 5 + WinForms, compilado com o `csc.exe` do .NET Framework 4 que vem no Window
 | `src/JanelaCompacta.cs` | vista compacta (telinha de 380 px) | |
 | `src/Menus.cs`, `src/Dialogos.cs` | menu ⋯, diálogos, toast | |
 | `src/Telas.cs`, `src/Inicio.cs` | troca de vista, relógio de redesenho, instância única, saída | |
+| `src/AbrirComWindows.cs` | abrir com o Windows (chave Run da pessoa) | O estado é o do registro, não vai para o `Cfg`. |
 | `src/IconeArquivo.cs` | `.ico` gerado do logo do catálogo | |
 
 ## Interface

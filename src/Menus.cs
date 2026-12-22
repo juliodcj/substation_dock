@@ -90,6 +90,7 @@ static class Menus
         Acao(m, "atualizar", "Atualizar tudo", null, !Nucleo.AtualizandoTudo, false, Nucleo.AtualizarTudo);
         Acao(m, estaCompacto ? "expandir" : "compactar", estaCompacto ? "Dock expandido" : "Dock compacto", "Ctrl+M", true, false, compacto);
         Acao(m, "pasta", "Abrir a pasta Scripts", null, true, false, delegate { try { System.Diagnostics.Process.Start("explorer.exe", "\"" + Catalogo.Raiz + "\""); } catch { } });
+        Acao(m, "iniciar", "Abrir com o Windows", AbrirComWindows.Ligado ? "ligado" : "desligado", true, false, AbrirComWindows.Alternar);
         if (Nucleo.Ocultos.Count > 0)
         {
             Grupo(m, "Ocultos");

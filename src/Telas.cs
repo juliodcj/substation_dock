@@ -24,12 +24,13 @@ class Telas : ApplicationContext
     readonly System.Windows.Forms.Timer relogio = new System.Windows.Forms.Timer();
     public static Mutex Unica;
 
-    public Telas()
+    /** `abrirCompacta`: abre na telinha sem mudar a vista guardada (é como o Windows abre o Dock). */
+    public Telas(bool abrirCompacta)
     {
         Atual = this;
         Grande = new JanelaPrincipal();
         Grande.FormClosing += Fechando;
-        compacta = Nucleo.Cfg.Vista == "compacta";
+        compacta = abrirCompacta || Nucleo.Cfg.Vista == "compacta";
 
         Nucleo.Mudou += delegate { sujo = true; };
         Nucleo.NovaLinha += delegate (LinhaRegistro l) { lock (pendentes) pendentes.Add(l); };

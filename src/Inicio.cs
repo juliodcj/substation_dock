@@ -13,7 +13,7 @@ static class Inicio
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
 
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
         try { SetProcessDPIAware(); } catch { }
         bool nova;
@@ -31,7 +31,8 @@ static class Inicio
         AppDomain.CurrentDomain.UnhandledException += delegate (object o, UnhandledExceptionEventArgs e) { Falha(e.ExceptionObject as Exception); };
         using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) Tema.Iniciar(g.DpiX);
         Tema.Aplicar(Nucleo.Cfg.Tema);
-        Application.Run(new Telas());
+        AbrirComWindows.Corrigir();
+        Application.Run(new Telas(Array.IndexOf(args, AbrirComWindows.Argumento) >= 0));
         GC.KeepAlive(m);
     }
 
