@@ -358,7 +358,8 @@ static class Operacoes
 
     const int MinutosDosTestes = 10;
 
-    static bool TestesPassam(Programa p)
+    /** direto: envio sem perguntas; só teste que falhou ou foi interrompido ainda pergunta. */
+    static bool TestesPassam(Programa p, bool direto)
     {
         Dictionary<string, object> t = p.Testes;
         if (t == null) return true;
@@ -366,7 +367,10 @@ static class Operacoes
         if (quando.Count > 0 && !p.Mudancas.Any(m => quando.Any(q => m.Caminho.EndsWith(q, StringComparison.OrdinalIgnoreCase)))) return true;
         string cmd = Json.Texto(t, "cmd") ?? "";
         if (cmd.Contains("{venv}") && !File.Exists(VenvPython(p)))
+        {
+            if (direto) { Nucleo.Escrever(p, "Os testes não rodaram: o ambiente Python (.venv) ainda não existe.", Classe.Alerta); return true; }
             return Nucleo.Perguntar("Enviar sem os testes?", "O ambiente Python (.venv) de " + p.Nome + " ainda não existe: os testes não rodam.", "Enviar");
+        }
         Nucleo.Escrever(p, "Rodando os testes…", Classe.Normal);
         StringBuilder s = new StringBuilder();
         int r = Executar(p, Marcador(p, cmd), Marcador(p, Json.Texto(t, "args") ?? ""),
@@ -379,6 +383,23 @@ static class Operacoes
         string[] ult = s.ToString().TrimEnd().Split('\n');
         Nucleo.Escrever(p, string.Join("\n", ult.Skip(Math.Max(0, ult.Length - 20)).Select(x => x.TrimEnd()).ToArray()), Classe.Normal);
         return Nucleo.Perguntar("Os testes de " + p.Nome + " falharam", "O registro mostra o que falhou.\n\nEnviar mesmo assim?", "Enviar mesmo assim");
+    }
+
+    public static bool NomeCerto(string s) { return s.Length >= 2; }
+    public static bool EmailCerto(string s) { return Regex.IsMatch(s, "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"); }
+    public static bool MensagemCerta(string s) { return s.Trim().Length >= 5; }
+
+    /** O envio já descrito, que vai sem diálogo: todas as alterações com a mensagem do rascunho, ou só commits que já
+        estão na pasta. Null quando falta a descrição, o nome ou o e-mail: aí o diálogo pergunta. */
+    static Envio EnvioDescrito(Programa p, string nome, string email)
+    {
+        string msg = p.Mudancas.Count > 0 ? LerRascunho(p) ?? "" : "";
+        if (p.Mudancas.Count > 0 && !MensagemCerta(msg)) return null;
+        if (!NomeCerto(nome) || !EmailCerto(email)) return null;
+        Envio e = new Envio();
+        e.Nome = nome; e.Email = email; e.Mensagem = msg;
+        e.Arquivos = new List<Mudanca>(p.Mudancas);
+        return e;
     }
 
     public static void Enviar(Programa p)
@@ -399,19 +420,27 @@ static class Operacoes
             Nucleo.Avisar("Enviar pede atualizar antes", "O GitHub tem " + Plural(p.Atras, "commit", "commits") + " de " + p.Nome + " que esta pasta não tem.\n\nAtualizar traz esses commits e mantém as alterações na pasta; depois é só enviar.");
             return;
         }
-        if (!TestesPassam(p)) { Nucleo.Escrever(p, "Cancelado.", Classe.Normal); return; }
+        string nome = Git(p, "config user.name") ?? "", email = Git(p, "config user.email") ?? "";
+        bool direto = EnvioDescrito(p, nome, email) != null;
+        if (!TestesPassam(p, direto)) { Nucleo.Escrever(p, "Cancelado.", Classe.Normal); return; }
 
         // exe que vai no git e ficou mais velho que o código: gera, para irem juntos
         SituacaoExe(p);
         if (p.Exe != null && p.ExeVelho && p.Gerar.Count > 0 && Git(p, "ls-files -- \"" + p.Exe.Replace('\\', '/') + "\"") is string && Git(p, "ls-files -- \"" + p.Exe.Replace('\\', '/') + "\"").Length > 0)
         {
-            bool gerar = p.EhDock || Nucleo.Perguntar("Gerar " + p.ExeNome + " antes?", p.ExeNome + " vai no git e está mais velho que o código. Gerado agora, vai junto no envio.", "Gerar e enviar");
+            bool gerar = p.EhDock || direto || Nucleo.Perguntar("Gerar " + p.ExeNome + " antes?", p.ExeNome + " vai no git e está mais velho que o código. Gerado agora, vai junto no envio.", "Gerar e enviar");
             if (gerar && !Gerar(p, false)) { Nucleo.Escrever(p, "Envio parado: o exe não foi gerado.", Classe.Erro); return; }
             p.Mudancas = LerMudancas(p);
         }
 
-        string nome = Git(p, "config user.name") ?? "", email = Git(p, "config user.email") ?? "";
-        Envio env = Nucleo.PedirEnvio(p, nome, email);
+        Envio env = EnvioDescrito(p, nome, email);
+        if (env != null)
+        {
+            // sem diálogo, o registro é onde se vê o que foi
+            if (env.Arquivos.Count > 0) Nucleo.Escrever(p, "O que mudou: " + env.Mensagem, Classe.Normal);
+            foreach (Mudanca m in env.Arquivos) Nucleo.Escrever(p, "  " + m, Classe.Normal);
+        }
+        else env = Nucleo.PedirEnvio(p, nome, email);
         if (env == null) { Nucleo.Escrever(p, "Cancelado.", Classe.Normal); return; }
         if (env.Nome != nome) Git(p, "config user.name \"" + env.Nome.Replace("\"", "") + "\"");
         if (env.Email != email) Git(p, "config user.email \"" + env.Email.Replace("\"", "") + "\"");
@@ -442,8 +471,8 @@ static class Operacoes
 
     // ---------- rascunho da mensagem de envio ----------
     // Quem mexe no código (em geral uma sessão do Claude) acrescenta em .git/dock-mensagem.txt uma linha dizendo o que
-    // mudou para quem usa. Fica dentro do .git: nunca vai para o GitHub. O Enviar preenche "O que mudou" com ele e o
-    // apaga depois do commit.
+    // mudou para quem usa. Fica dentro do .git: nunca vai para o GitHub. Com ele, o Enviar vai direto,
+    // sem diálogo, e o apaga depois do commit.
 
     static string Rascunho(Programa p) { return Path.Combine(p.Pasta, ".git\\dock-mensagem.txt"); }
 

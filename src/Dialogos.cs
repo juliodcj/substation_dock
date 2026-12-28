@@ -248,12 +248,12 @@ class DialogoEnvio : Formulario
         NovoBotao("Enviar", Estilo.Primario, DialogResult.None).Click += delegate
         {
             string n = nome.Text.Trim(), e = email.Text.Trim();
-            if (n.Length < 2) { Erro.Text = "Escreva o seu nome (vai no commit)."; nome.Caixa.Focus(); return; }
-            if (!Regex.IsMatch(e, "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) { Erro.Text = "O e-mail não parece certo."; email.Caixa.Focus(); return; }
+            if (!Operacoes.NomeCerto(n)) { Erro.Text = "Escreva o seu nome (vai no commit)."; nome.Caixa.Focus(); return; }
+            if (!Operacoes.EmailCerto(e)) { Erro.Text = "O e-mail não parece certo."; email.Caixa.Focus(); return; }
             List<Mudanca> arqs = new List<Mudanca>();
             if (lst != null) foreach (object o in lst.CheckedItems) arqs.Add((Mudanca)o);
             if (lst != null && arqs.Count == 0) { Erro.Text = "Marque ao menos um arquivo."; return; }
-            if (mg != null && mg.Text.Trim().Length < 5) { Erro.Text = "Diga em poucas palavras o que mudou."; mg.Caixa.Focus(); return; }
+            if (mg != null && !Operacoes.MensagemCerta(mg.Text)) { Erro.Text = "Diga em poucas palavras o que mudou."; mg.Caixa.Focus(); return; }
             Resultado = new Envio();
             Resultado.Nome = n; Resultado.Email = e; Resultado.Arquivos = arqs; Resultado.Mensagem = mg != null ? mg.Text : "";
             DialogResult = DialogResult.OK;
