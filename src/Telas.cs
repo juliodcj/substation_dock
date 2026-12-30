@@ -17,7 +17,11 @@ class Telas : ApplicationContext
 
     public JanelaPrincipal Grande;
     public JanelaCompacta Pequena;
-    bool compacta, saindo, naBandeja;
+    /** Leva para a thread da tela o que vem das operações. Uma janela não serve: a que ainda não apareceu não existe
+        no Windows, InvokeRequired responde falso e o aviso nasce na thread errada, em branco, e trava o Dock. */
+    readonly Control ponte = new Control();
+    bool compacta, naBandeja;
+    volatile bool saindo;
     NotifyIcon bandeja;
     volatile bool sujo;
     readonly List<LinhaRegistro> pendentes = new List<LinhaRegistro>();
@@ -28,6 +32,7 @@ class Telas : ApplicationContext
     public Telas(bool abrirCompacta)
     {
         Atual = this;
+        IntPtr criada = ponte.Handle;   // ler Handle cria a ponte nesta thread
         Grande = new JanelaPrincipal();
         Grande.FormClosing += Fechando;
         compacta = abrirCompacta || Nucleo.Cfg.Vista == "compacta";
@@ -217,17 +222,15 @@ class Telas : ApplicationContext
     /** Roda na thread da tela, sem esperar. */
     void NaTela(Action a)
     {
-        Form f = Grande;
-        if (f == null || f.IsDisposed) return;
-        if (f.InvokeRequired) f.BeginInvoke(a); else a();
+        if (saindo) return;
+        if (ponte.InvokeRequired) ponte.BeginInvoke(a); else a();
     }
 
     /** Roda na thread da tela e espera (as perguntas das operações). */
     void NaTelaEspera(Action a)
     {
-        Form f = Grande;
-        if (f == null || f.IsDisposed) return;
-        if (f.InvokeRequired) f.Invoke(a); else a();
+        if (saindo) return;
+        if (ponte.InvokeRequired) ponte.Invoke(a); else a();
     }
 
     /** O Dock.exe foi trocado: abre a versão nova e fecha esta. */
